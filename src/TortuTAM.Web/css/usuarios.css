@@ -20,6 +20,8 @@
 .usuarios-estado.is-activa{color:var(--ink); background:var(--sand-dark);}
 .usuarios-estado.is-desactivada{color:var(--coral); border-color:var(--coral); background:#F3E4DE;}
 
+.usuarios-estado.is-traslado{color:var(--ink); border-color:var(--ink); background:#fff;}
+
 .usuarios-tu{
   font-size:11px;
   font-weight:600;

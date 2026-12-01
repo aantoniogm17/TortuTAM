@@ -1,0 +1,88 @@
+/* ---------- Traslados (#96) ---------- */
+.traslados-tabs{
+  display:flex;
+  gap:4px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:14px;
+}
+.traslados-tab{
+  min-height:var(--touch-target-min);
+  padding:0 18px;
+  border:none;
+  border-bottom:2px solid transparent;
+  background:transparent;
+  color:var(--ink-soft);
+  font:inherit;
+  font-weight:600;
+  cursor:pointer;
+}
+.traslados-tab.is-active{color:var(--ink); border-bottom-color:var(--coral);}
+
+.traslados-filtros{max-width:240px; margin-bottom:14px;}
+.traslados-tabla[hidden]{display:none;}
+.traslados-tabla th[hidden]{display:none;}
+
+.traslados-bloque{display:flex; flex-direction:column; gap:2px;}
+.traslados-bloque span{font-size:12.5px; color:var(--ink-soft);}
+
+.traslados-estado{
+  display:inline-block;
+  padding:2px 10px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  font-size:12px;
+  font-weight:600;
+}
+.traslados-estado.is-pendiente{color:var(--ink); background:var(--sand-dark);}
+.traslados-estado.is-aceptada{color:var(--ink); border-color:var(--ink);}
+.traslados-estado.is-rechazada{color:var(--coral); border-color:var(--coral); background:#F3E4DE;}
+
+.traslados-acciones{display:flex; gap:8px;}
+.traslados-acciones .btn{min-height:var(--touch-target-min);}
+.traslados-rechazar{color:var(--coral); border-color:var(--coral);}
+.traslados-rechazar:hover{background:#F3E4DE;}
+
+@media (max-width:760px){
+  .traslados-filtros{max-width:none;}
+  .traslados-tab{flex:1;}
+  .traslados-tabla{border:none; background:transparent; overflow:visible;}
+  .traslados-tabla table,
+  .traslados-tabla tbody,
+  .traslados-tabla tr,
+  .traslados-tabla td{display:block; width:100%;}
+  .traslados-tabla thead{
+    position:absolute;
+    width:1px; height:1px;
+    overflow:hidden;
+    clip:rect(0 0 0 0);
+  }
+  .traslados-tabla tbody tr{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius-card);
+    padding:8px 14px 14px;
+    margin-bottom:12px;
+  }
+  .traslados-tabla tbody tr:hover{background:#fff;}
+  .traslados-tabla tbody td{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:3px;
+    padding:8px 0;
+    border-bottom:1px solid var(--sand-dark);
+    white-space:normal;
+    word-break:break-word;
+  }
+  .traslados-tabla tbody td::before{
+    content:attr(data-label);
+    font-size:11.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+  }
+  .traslados-tabla tbody td:last-child{border-bottom:none; padding-bottom:0;}
+  .traslados-tabla tbody td:last-child:empty{display:none;}
+  .traslados-tabla tbody td[data-label="Acciones"]::before{content:none;}
+  .traslados-acciones{flex-direction:column; width:100%;}
+  .traslados-acciones .btn{width:100%; justify-content:center;}
+}
