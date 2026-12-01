@@ -14,9 +14,212 @@ namespace TortuTAM.Api.Controllers;
 [Authorize(Policy = Politicas.GestionarUsuarios)]
 public class UsuariosController(
     UserManager<ApplicationUser> userManager,
+    ApplicationDbContext identityDb,
     DominioDbContext dominioDb,
     IContextoUsuario contextoUsuario) : ControllerBase
 {
+    private static readonly string[] RolesAprobables = [Roles.Tecnico, Roles.Veterinario, Roles.Coordinador];
+
+    [HttpGet("pendientes")]
+    public async Task<ActionResult<IReadOnlyList<PendienteResponse>>> ListarPendientes(
+        CancellationToken cancellationToken)
+    {
+        var actor = await ObtenerActorAsync(cancellationToken);
+        if (actor is null)
+        {
+            return Unauthorized();
+        }
+
+        if (ActorSinPlaya(actor))
+        {
+            return Forbidden(AccesoDatosAttribute.MensajeSinPlaya);
+        }
+
+        var consulta = userManager.Users.AsNoTracking().Where(u => u.Estado == EstadoCuenta.Pendiente);
+        if (actor.Rol == Roles.Coordinador)
+        {
+            consulta = consulta.Where(u => u.PlayaId == actor.PlayaId);
+        }
+
+        var pendientes = await consulta.OrderBy(u => u.NombreCompleto).ToListAsync(cancellationToken);
+        var playaIds = pendientes.Where(u => u.PlayaId is not null).Select(u => u.PlayaId!.Value).Distinct().ToList();
+        var nombres = await dominioDb.Playas.AsNoTracking()
+            .Where(p => playaIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => p.Nombre, cancellationToken);
+
+        return Ok(pendientes.Select(u => new PendienteResponse(
+            u.Id,
+            u.NombreCompleto,
+            u.Email!,
+            u.PlayaId,
+            u.PlayaId is { } pid && nombres.TryGetValue(pid, out var nombre) ? nombre : null,
+            null)).ToList());
+    }
+
+    [HttpPost("{id:guid}/aprobar")]
+    public async Task<ActionResult<UsuarioResponse>> Aprobar(
+        Guid id, AprobarUsuarioRequest request, CancellationToken cancellationToken)
+    {
+        var (actor, error) = await ValidarActorPendientesAsync(cancellationToken);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        if (!RolesAprobables.Contains(request.Rol))
+        {
+            return BadRequest(new { mensaje = "Rol inválido." });
+        }
+
+        if (!Permisos.PuedeAsignarRol(actor!.Rol, request.Rol))
+        {
+            return Forbidden("No tienes permiso para asignar ese rol.");
+        }
+
+        if (actor.Rol == Roles.Coordinador && request.PlayaId is not null && request.PlayaId != actor.PlayaId)
+        {
+            return Forbidden("No puedes cambiar la playa de la cuenta.");
+        }
+
+        if (actor.Rol != Roles.Coordinador && request.PlayaId is not null
+            && !await dominioDb.Playas.AnyAsync(p => p.Id == request.PlayaId, cancellationToken))
+        {
+            return BadRequest(new { mensaje = $"playa_id {request.PlayaId} no existe en el catálogo de playas." });
+        }
+
+        var estrategia = identityDb.Database.CreateExecutionStrategy();
+        return await estrategia.ExecuteAsync(async Task<ActionResult<UsuarioResponse>> () =>
+        {
+            identityDb.ChangeTracker.Clear();
+            await using var transaccion = await identityDb.Database.BeginTransactionAsync(cancellationToken);
+
+            var objetivo = await userManager.FindByIdAsync(id.ToString());
+            var denegado = ValidarObjetivoPendiente(actor, objetivo);
+            if (denegado is not null)
+            {
+                return denegado;
+            }
+
+            var playaId = actor.Rol == Roles.Coordinador ? actor.PlayaId : request.PlayaId ?? objetivo!.PlayaId;
+            if (playaId is null)
+            {
+                return BadRequest(new { mensaje = "La cuenta requiere una playa asignada." });
+            }
+
+            var rolesActuales = await userManager.GetRolesAsync(objetivo!);
+            if (rolesActuales.Count > 0)
+            {
+                var quitar = await userManager.RemoveFromRolesAsync(objetivo!, rolesActuales);
+                if (!quitar.Succeeded)
+                {
+                    return BadRequest(new { errores = quitar.Errors.Select(e => e.Description) });
+                }
+            }
+
+            var agregar = await userManager.AddToRoleAsync(objetivo!, request.Rol);
+            if (!agregar.Succeeded)
+            {
+                return BadRequest(new { errores = agregar.Errors.Select(e => e.Description) });
+            }
+
+            objetivo!.PlayaId = playaId;
+            objetivo.Estado = EstadoCuenta.Activa;
+            objetivo.Activo = true;
+
+            var actualizar = await userManager.UpdateAsync(objetivo);
+            if (!actualizar.Succeeded)
+            {
+                return Conflict(new { mensaje = "La cuenta cambió mientras se procesaba; intenta de nuevo." });
+            }
+
+            await transaccion.CommitAsync(cancellationToken);
+            return Ok(Mapear(objetivo, [request.Rol]));
+        });
+    }
+
+    [HttpPost("{id:guid}/rechazar")]
+    public async Task<IActionResult> Rechazar(Guid id, CancellationToken cancellationToken)
+    {
+        var (actor, error) = await ValidarActorPendientesAsync(cancellationToken);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        var estrategia = identityDb.Database.CreateExecutionStrategy();
+        return await estrategia.ExecuteAsync(async Task<IActionResult> () =>
+        {
+            identityDb.ChangeTracker.Clear();
+            await using var transaccion = await identityDb.Database.BeginTransactionAsync(cancellationToken);
+
+            var objetivo = await userManager.FindByIdAsync(id.ToString());
+            var denegado = ValidarObjetivoPendiente(actor!, objetivo);
+            if (denegado is not null)
+            {
+                return denegado;
+            }
+
+            await identityDb.UserRoles.Where(x => x.UserId == id).ExecuteDeleteAsync(cancellationToken);
+            await identityDb.UserClaims.Where(x => x.UserId == id).ExecuteDeleteAsync(cancellationToken);
+            await identityDb.UserLogins.Where(x => x.UserId == id).ExecuteDeleteAsync(cancellationToken);
+            await identityDb.UserTokens.Where(x => x.UserId == id).ExecuteDeleteAsync(cancellationToken);
+            await identityDb.Database.ExecuteSqlInterpolatedAsync(
+                $"""
+                DELETE FROM solicitudes_traslado
+                WHERE usuario_id = {id} OR solicitante_id = {id} OR resuelta_por_id = {id}
+                """,
+                cancellationToken);
+
+            var eliminadas = await identityDb.Users
+                .Where(u => u.Id == id && u.Estado == EstadoCuenta.Pendiente)
+                .ExecuteDeleteAsync(cancellationToken);
+            if (eliminadas == 0)
+            {
+                return Conflict(new { mensaje = "La cuenta ya no está pendiente." });
+            }
+
+            await transaccion.CommitAsync(cancellationToken);
+            return NoContent();
+        });
+    }
+
+    private async Task<(UsuarioActual? Actor, ActionResult? Error)> ValidarActorPendientesAsync(
+        CancellationToken cancellationToken)
+    {
+        var actor = await ObtenerActorAsync(cancellationToken);
+        if (actor is null)
+        {
+            return (null, Unauthorized());
+        }
+
+        if (ActorSinPlaya(actor))
+        {
+            return (actor, Forbidden(AccesoDatosAttribute.MensajeSinPlaya));
+        }
+
+        return (actor, null);
+    }
+
+    private ActionResult? ValidarObjetivoPendiente(UsuarioActual actor, ApplicationUser? objetivo)
+    {
+        if (objetivo is null)
+        {
+            return NotFound();
+        }
+
+        if (actor.Rol == Roles.Coordinador && objetivo.PlayaId != actor.PlayaId)
+        {
+            return Forbidden("No tienes permiso para modificar esta cuenta.");
+        }
+
+        if (objetivo.Estado != EstadoCuenta.Pendiente)
+        {
+            return Conflict(new { mensaje = "La cuenta no está pendiente de aprobación." });
+        }
+
+        return null;
+    }
+
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<UsuarioResponse>>> Listar(CancellationToken cancellationToken)
     {
