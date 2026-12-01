@@ -4,5 +4,6 @@ public enum EstadoCuenta : byte
 {
     Pendiente = 0,
     Activa = 1,
-    Desactivada = 2
+    Desactivada = 2,
+    EnTraslado = 3
 }

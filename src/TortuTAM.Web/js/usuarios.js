@@ -32,6 +32,9 @@
   var btnGuardar = document.getElementById('usuariosGuardar');
   var btnCancelar = document.getElementById('usuariosCancelar');
   var estadoDialogo = U.crearBanner(document.getElementById('usuariosDialogoStatus'));
+  var motivoWrap = document.getElementById('usuariosMotivoWrap');
+  var editMotivo = document.getElementById('usuariosEditMotivo');
+  var playaOriginal = '';
 
   var ETIQUETA_ROL = {
     Tecnico: 'Técnico', Veterinario: 'Veterinario', Coordinador: 'Coordinador',
@@ -107,9 +110,18 @@
     return !!miId && String(u.id).toLowerCase() === miId;
   }
 
+  function enTraslado(u){
+    return typeof u.estado === 'string' && /traslado/i.test(u.estado);
+  }
+
   function insignia(u){
     var span = document.createElement('span');
     var activa = u.estado === 'Activa';
+    if(enTraslado(u)){
+      span.className = 'usuarios-estado is-traslado';
+      span.textContent = 'En traslado';
+      return span;
+    }
     span.className = 'usuarios-estado ' + (activa ? 'is-activa' : 'is-desactivada');
     span.textContent = activa ? 'Activa' : 'Desactivada';
     return span;
@@ -139,7 +151,7 @@
     var acciones = document.createElement('div');
     acciones.className = 'usuarios-acciones';
 
-    if(u.puedeEditar){
+    if(u.puedeEditar && !enTraslado(u)){
       var editar = document.createElement('button');
       editar.type = 'button';
       editar.className = 'btn small';
@@ -232,7 +244,23 @@
     estadoDialogo.ocultar();
     editNombre.value = u.nombreCompleto || '';
     editCorreo.value = u.email || '';
-    editPlaya.value = u.playaNombre || '—';
+    editMotivo.value = '';
+    motivoWrap.hidden = true;
+    editPlaya.disabled = true;
+    editPlaya.innerHTML = '';
+    editPlaya.appendChild(opcion(u.playaId != null ? String(u.playaId) : '', u.playaNombre || '—'));
+    playaOriginal = u.playaId != null ? String(u.playaId) : '';
+    editPlaya.value = playaOriginal;
+    if(catalogos){
+      catalogos.getPlayas().then(function(lista){
+        if(enEdicion !== u){ return; }
+        editPlaya.innerHTML = '';
+        if(!playaOriginal){ editPlaya.appendChild(opcion('', u.playaNombre || '—')); }
+        (lista || []).forEach(function(p){ editPlaya.appendChild(opcion(String(p.id), p.nombre)); });
+        editPlaya.value = playaOriginal;
+        editPlaya.disabled = false;
+      }).catch(function(){ /* la playa queda sin cambio */ });
+    }
 
     editRol.innerHTML = '';
     var roles = rolesAsignables.slice();
@@ -256,6 +284,15 @@
 
   btnCancelar.addEventListener('click', cerrarDialogo);
 
+  function cambiaPlaya(){
+    return !editPlaya.disabled && editPlaya.value !== '' && editPlaya.value !== playaOriginal;
+  }
+
+  editPlaya.addEventListener('change', function(){
+    motivoWrap.hidden = !cambiaPlaya();
+    if(motivoWrap.hidden){ editMotivo.value = ''; }
+  });
+
   form.addEventListener('submit', function(e){
     e.preventDefault();
     if(!enEdicion){ return; }
@@ -268,7 +305,14 @@
     }
     var cambiaNombre = nombre !== (u.nombreCompleto || '');
     var cambiaRol = !editRol.disabled && editRol.value !== u.rol;
-    if(!cambiaNombre && !cambiaRol){ cerrarDialogo(); return; }
+    var traslado = cambiaPlaya();
+    var motivo = editMotivo.value.trim();
+    if(traslado && !motivo){
+      estadoDialogo.mostrar('Ingresa el motivo del traslado.', 'error');
+      editMotivo.focus();
+      return;
+    }
+    if(!cambiaNombre && !cambiaRol && !traslado){ cerrarDialogo(); return; }
 
     btnGuardar.disabled = true;
     btnCancelar.disabled = true;
@@ -278,14 +322,18 @@
     if(cambiaNombre){ paso = paso.then(function(){ return api.actualizarUsuario(u.id, nombre); }); }
     if(cambiaRol){ paso = paso.then(function(){ return api.cambiarRolUsuario(u.id, editRol.value); }); }
 
+    if(traslado){ paso = paso.then(function(){ return api.solicitarTrasladoUsuario(u.id, editPlaya.value, motivo); }); }
+
     paso.then(function(){
       cerrarDialogo();
-      return recargar('Usuario ' + nombre + ' actualizado.');
+      return recargar(traslado
+        ? 'Solicitud de traslado enviada: el usuario queda en espera hasta que se acepte'
+        : 'Usuario ' + nombre + ' actualizado.');
     }).catch(function(err){
       btnGuardar.disabled = false;
       btnCancelar.disabled = false;
       estadoDialogo.mostrar(mensajeAccion(err), 'error');
-      if(cambiaNombre && cambiaRol){ recargar(); }
+      if((cambiaNombre ? 1 : 0) + (cambiaRol ? 1 : 0) + (traslado ? 1 : 0) > 1){ recargar(); }
     });
   });
 

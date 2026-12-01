@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="css/auth.css">
 <link rel="stylesheet" href="css/altas.css">
 <link rel="stylesheet" href="css/usuarios.css">
+<link rel="stylesheet" href="css/traslados.css">
 </head>
 <body>
 
@@ -189,6 +190,10 @@
       <button type="button" class="nav-item" data-view="usuarios">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.5 2.6 3.5 5.5"/></svg>
         Usuarios
+      </button>
+      <button type="button" class="nav-item" data-view="traslados">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>
+        Traslados
       </button>
     </nav>
 
@@ -1615,8 +1620,12 @@
           </div>
           <div class="field">
             <label for="usuariosEditPlaya">Playa</label>
-            <input type="text" id="usuariosEditPlaya" readonly>
-            <p class="usuarios-nota">El cambio de playa se hará mediante solicitud de traslado (próximamente).</p>
+            <select id="usuariosEditPlaya"></select>
+          </div>
+          <div class="field" id="usuariosMotivoWrap" hidden>
+            <label for="usuariosEditMotivo">Motivo del traslado</label>
+            <textarea id="usuariosEditMotivo" rows="3" maxlength="500"></textarea>
+            <p class="usuarios-nota">Obligatorio. El usuario queda en espera hasta que la playa destino acepte el traslado.</p>
           </div>
           <div class="status-banner" id="usuariosDialogoStatus" role="status" aria-live="polite"></div>
           <div class="usuarios-dialogo-acciones">
@@ -1625,6 +1634,56 @@
           </div>
         </form>
       </dialog>
+    </section>
+
+    <section class="view" id="view-traslados" data-view="traslados" aria-labelledby="heading-traslados">
+      <div class="view-header">
+        <h1 id="heading-traslados">Traslados</h1>
+        <p class="view-subtitle">Revisa las solicitudes de traslado de usuarios entre playas.</p>
+      </div>
+
+      <div class="traslados-tabs" role="tablist" aria-label="Traslados">
+        <button type="button" class="traslados-tab is-active" role="tab" id="trasladosTabRecibidas" aria-selected="true" aria-controls="trasladosPanel" data-tipo="recibidas">Recibidas</button>
+        <button type="button" class="traslados-tab" role="tab" id="trasladosTabEnviadas" aria-selected="false" aria-controls="trasladosPanel" data-tipo="enviadas" tabindex="-1">Enviadas</button>
+      </div>
+
+      <div id="trasladosPanel" role="tabpanel">
+        <div class="traslados-filtros" id="trasladosFiltroWrap" hidden>
+          <div class="field">
+            <label for="trasladosFiltroEstado">Estado</label>
+            <select id="trasladosFiltroEstado">
+              <option value="">Todas</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="aceptada">Aceptada</option>
+              <option value="rechazada">Rechazada</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="status-banner" id="trasladosStatus" role="status" aria-live="polite"></div>
+
+        <div class="table-scroll traslados-tabla" id="trasladosTableScroll" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Usuario</th>
+                <th scope="col">Traslado</th>
+                <th scope="col">Solicita</th>
+                <th scope="col">Comentarios</th>
+                <th scope="col">Fecha</th>
+                <th scope="col" id="trasladosColEstado">Estado</th>
+                <th scope="col"><span class="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="trasladosTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="empty-state" id="trasladosEmptyState" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>
+          <p id="trasladosEmptyTexto">No hay solicitudes de traslado</p>
+        </div>
+      </div>
     </section>
   </main>
 </div>
@@ -1698,6 +1757,7 @@
 <script src="js/mapa-nidos.js" defer></script>
 <script src="js/altas.js" defer></script>
 <script src="js/usuarios.js" defer></script>
+<script src="js/traslados.js" defer></script>
 <script src="js/nav.js" defer></script>
 <script src="js/pwa.js" defer></script>
 </body>

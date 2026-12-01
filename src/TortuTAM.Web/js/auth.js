@@ -252,6 +252,14 @@
     return ok;
   }
 
+  try{
+    var avisoSesion = sessionStorage.getItem('tortutam_aviso_sesion');
+    if(avisoSesion){
+      sessionStorage.removeItem('tortutam_aviso_sesion');
+      if(!getToken() && loginStatus){ setStatus(loginStatus, avisoSesion, 'warning'); }
+    }
+  }catch(e){ /* sin sessionStorage no hay aviso */ }
+
   if(loginForm){
     loginForm.addEventListener('submit', function(evt){
       evt.preventDefault();
@@ -270,7 +278,8 @@
       loginSubmitBtn.disabled = true;
 
       api.login(val('login_email'), val('login_password')).then(function(data){
-        if(data && (data.estado === 'Pendiente' || data.estado === 0)){
+        if(data && (data.estado === 'Pendiente' || data.estado === 0 ||
+            (typeof data.estado === 'string' && /traslado/i.test(data.estado)))){
           loginSubmitBtn.disabled = false;
           setStatus(loginStatus, 'Cuenta en revisión', 'warning');
           return;
@@ -285,7 +294,7 @@
       }).catch(function(err){
         loginSubmitBtn.disabled = false;
         var mensajeApi = (err && err.data && err.data.mensaje) || '';
-        if(err && err.status === 401 && /revisi[oó]n/i.test(mensajeApi)){
+        if(err && err.status === 401 && /revisi[oó]n|traslado/i.test(mensajeApi)){
           setStatus(loginStatus, 'Cuenta en revisión', 'warning');
         } else if(err && err.status === 401){
           setStatus(loginStatus, mensajeApi || 'Correo o contraseña incorrectos.', 'error');

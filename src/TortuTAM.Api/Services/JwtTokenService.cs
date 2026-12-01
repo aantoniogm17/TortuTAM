@@ -23,7 +23,8 @@ public class JwtTokenService(IOptions<JwtOptions> jwtOptions) : IJwtTokenService
             new("nombre_completo", usuario.NombreCompleto),
             new("codigo", usuario.Codigo),
             new("iniciales", usuario.Iniciales),
-            new("estado", usuario.Estado.ToString())
+            new("estado", usuario.Estado.ToString()),
+            new(Autorizacion.SesionValidator.ClaimSello, usuario.SecurityStamp ?? string.Empty)
         };
         if (usuario.PlayaId is not null)
         {

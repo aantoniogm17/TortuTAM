@@ -25,7 +25,7 @@
   deploy real, a partir del commit, para no depender de que alguien la suba
   a mano.
 */
-var CACHE_VERSION = 'v7';
+var CACHE_VERSION = 'v8';
 var CACHE_NAME = 'tortutam-shell-' + CACHE_VERSION;
 
 var APP_SHELL = [
@@ -43,6 +43,7 @@ var APP_SHELL = [
   'css/auth.css',
   'css/altas.css',
   'css/usuarios.css',
+  'css/traslados.css',
   'js/api.js',
   'js/permisos.js',
   'js/auth.js',
@@ -65,6 +66,7 @@ var APP_SHELL = [
   'js/mapa-nidos.js',
   'js/altas.js',
   'js/usuarios.js',
+  'js/traslados.js',
   'js/nav.js',
   'js/pwa.js'
 ];

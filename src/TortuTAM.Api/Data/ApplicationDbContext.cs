@@ -8,6 +8,8 @@ namespace TortuTAM.Api.Data;
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
+    public DbSet<SolicitudTraslado> SolicitudesTraslado => Set<SolicitudTraslado>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -21,6 +23,22 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.HasIndex(u => u.Codigo).IsUnique();
             entity.Property(u => u.PlayaId);
             entity.Property(u => u.Estado).HasConversion<byte>();
+        });
+
+        builder.Entity<SolicitudTraslado>(entity =>
+        {
+            entity.ToTable("solicitudes_traslado", t => t.ExcludeFromMigrations());
+            entity.HasKey(s => s.Id);
+            entity.Property(s => s.Id).HasColumnName("id");
+            entity.Property(s => s.UsuarioId).HasColumnName("usuario_id");
+            entity.Property(s => s.PlayaOrigenId).HasColumnName("playa_origen_id");
+            entity.Property(s => s.PlayaDestinoId).HasColumnName("playa_destino_id");
+            entity.Property(s => s.SolicitanteId).HasColumnName("solicitante_id");
+            entity.Property(s => s.Comentario).HasColumnName("comentario").HasMaxLength(500);
+            entity.Property(s => s.Estado).HasColumnName("estado").HasMaxLength(10).IsUnicode(false).IsRequired();
+            entity.Property(s => s.FechaSolicitud).HasColumnName("fecha_solicitud").HasDefaultValueSql("SYSUTCDATETIME()");
+            entity.Property(s => s.FechaResolucion).HasColumnName("fecha_resolucion");
+            entity.Property(s => s.ResueltaPorId).HasColumnName("resuelta_por_id");
         });
 
         builder.Entity<IdentityRole<Guid>>(entity => entity.ToTable("identity_roles"));

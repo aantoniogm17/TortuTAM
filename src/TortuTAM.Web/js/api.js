@@ -50,6 +50,9 @@
     if(sesionCerrada) return;
     sesionCerrada = true;
     try{
+      sessionStorage.setItem('tortutam_aviso_sesion', 'Su sesión se cerró; vuelva a iniciar sesión');
+    }catch(e){ /* sin sessionStorage solo se omite el aviso */ }
+    try{
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem('tortutam_nombre_completo');
       localStorage.removeItem('tortutam_roles');
@@ -80,6 +83,10 @@
       }
       if(!response.ok){
         return parseErrorBody(response).then(function(data){
+          if(response.status === 403 && headers['Authorization'] && path.indexOf('/auth/') !== 0 &&
+             data && /traslado/i.test(String(data.mensaje || data.title || ''))){
+            cerrarSesionVencida();
+          }
           var mensaje = (data && (data.mensaje || data.title)) || ('El servidor respondio con un error (' + response.status + ').');
           var error = new Error(mensaje);
           error.status = response.status;
@@ -250,6 +257,25 @@
 
     cambiarRolUsuario: function(id, rol){
       return request('/usuarios/' + encodeURIComponent(id) + '/rol', { method:'PUT', body:{ rol: rol } });
+    },
+
+    solicitarTrasladoUsuario: function(id, playaDestinoId, comentario){
+      return request('/usuarios/' + encodeURIComponent(id) + '/playa', {
+        method:'PUT',
+        body:{ playaDestinoId: Number(playaDestinoId), comentario: comentario }
+      });
+    },
+
+    listarTraslados: function(tipo, estado){
+      return request('/traslados' + buildQueryString({ tipo: tipo, estado: estado }));
+    },
+
+    aceptarTraslado: function(id){
+      return request('/traslados/' + encodeURIComponent(id) + '/aceptar', { method:'POST' });
+    },
+
+    rechazarTraslado: function(id){
+      return request('/traslados/' + encodeURIComponent(id) + '/rechazar', { method:'POST' });
     },
 
     desactivarUsuario: function(id){

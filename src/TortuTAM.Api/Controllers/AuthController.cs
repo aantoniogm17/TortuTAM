@@ -52,7 +52,7 @@ public class AuthController(
             return Unauthorized(new { mensaje = "Credenciales inválidas." });
         }
 
-        if (usuario.Estado == EstadoCuenta.Pendiente)
+        if (usuario.Estado is EstadoCuenta.Pendiente or EstadoCuenta.EnTraslado)
         {
             return Unauthorized(new { mensaje = "Cuenta en revisión." });
         }

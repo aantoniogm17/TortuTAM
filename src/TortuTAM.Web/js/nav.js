@@ -7,10 +7,11 @@
     if(name === 'necropsia'){ return permisos.puedeCrearNecropsia(); }
     if(name === 'altas'){ return permisos.puedeGestionarAltas(); }
     if(name === 'usuarios'){ return permisos.puedeGestionarUsuarios(); }
+    if(name === 'traslados'){ return permisos.puedeGestionarTraslados(); }
     return true;
   }
 
-  var views = ['panel', 'nueva', 'limpieza', 'varamientos', 'necropsia', 'fichas', 'mapa', 'altas', 'usuarios'].filter(vistaPermitida);
+  var views = ['panel', 'nueva', 'limpieza', 'varamientos', 'necropsia', 'fichas', 'mapa', 'altas', 'usuarios', 'traslados'].filter(vistaPermitida);
   var vistaInicial = views.indexOf('panel') !== -1 ? 'panel' : 'nueva';
 
   document.querySelectorAll('.nav-item, .view').forEach(function(el){

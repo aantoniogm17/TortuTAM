@@ -114,6 +114,7 @@
   window.TortuTAM.permisos = {
     puedeGestionarUsuarios: function(){ return nivel() >= NIVEL.Coordinador; },
     rolesAsignablesUsuarios: rolesAsignablesUsuarios,
+    puedeGestionarTraslados: function(){ return nivel() >= NIVEL.Coordinador; },
     puedeGestionarAltas: function(){ return nivel() >= NIVEL.Coordinador; },
     puedeElegirPlayaEnAltas: function(){ return nivel() >= NIVEL.Jefe; },
     rolesAsignables: rolesAsignables,
