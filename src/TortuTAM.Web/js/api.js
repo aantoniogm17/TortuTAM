@@ -226,6 +226,20 @@
       return request('/reportes/corte' + buildQueryString({ fecha: fecha, playaId: playaId }));
     },
 
+    listarAltasPendientes: function(){
+      return request('/usuarios/pendientes');
+    },
+
+    aprobarAlta: function(id, rol, playaId){
+      var body = { rol: rol };
+      if(playaId !== undefined && playaId !== null && playaId !== ''){ body.playaId = Number(playaId); }
+      return request('/usuarios/' + encodeURIComponent(id) + '/aprobar', { method:'POST', body: body });
+    },
+
+    rechazarAlta: function(id){
+      return request('/usuarios/' + encodeURIComponent(id) + '/rechazar', { method:'POST' });
+    },
+
     obtenerNidosMapa: function(){
       return request('/nidos/mapa');
     }

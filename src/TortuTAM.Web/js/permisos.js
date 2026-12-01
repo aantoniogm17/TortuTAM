@@ -95,8 +95,19 @@
 
   function api_puedeEliminar(){ return nivel() >= NIVEL.Jefe; }
 
+  // Roles que la cuenta actual puede asignar al aprobar un alta (#95).
+  function rolesAsignables(){
+    var n = nivel();
+    if(n >= NIVEL.Jefe){ return ['Tecnico', 'Veterinario', 'Coordinador']; }
+    if(n >= NIVEL.Coordinador){ return ['Tecnico', 'Veterinario']; }
+    return [];
+  }
+
   window.TortuTAM = window.TortuTAM || {};
   window.TortuTAM.permisos = {
+    puedeGestionarAltas: function(){ return nivel() >= NIVEL.Coordinador; },
+    puedeElegirPlayaEnAltas: function(){ return nivel() >= NIVEL.Jefe; },
+    rolesAsignables: rolesAsignables,
     rol: rol,
     playaId: playaId,
     puedeCrearNecropsia: function(){ return nivel() >= NIVEL.Veterinario; },

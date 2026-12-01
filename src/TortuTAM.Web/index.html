@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/mapa.css">
 <link rel="stylesheet" href="css/registros-campo.css">
 <link rel="stylesheet" href="css/auth.css">
+<link rel="stylesheet" href="css/altas.css">
 </head>
 <body>
 
@@ -179,6 +180,10 @@
       <button type="button" class="nav-item" data-view="mapa">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg>
         Mapa de nidos
+      </button>
+      <button type="button" class="nav-item" data-view="altas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M18 8v6M15 11h6"/></svg>
+        Altas pendientes
       </button>
     </nav>
 
@@ -1518,6 +1523,37 @@
         </aside>
       </div>
     </section>
+
+    <section class="view" id="view-altas" data-view="altas" aria-labelledby="heading-altas">
+      <div class="view-header">
+        <h1 id="heading-altas">Altas pendientes</h1>
+        <p class="view-subtitle">Cuentas que se registraron y esperan aprobación. Asigna un rol y acepta, o rechaza la solicitud.</p>
+      </div>
+
+      <div class="status-banner" id="altasStatus" role="status" aria-live="polite"></div>
+
+      <div class="table-scroll altas-tabla" id="altasTableScroll" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Nombre</th>
+              <th scope="col">Correo</th>
+              <th scope="col">Playa elegida</th>
+              <th scope="col">Solicitud</th>
+              <th scope="col">Rol</th>
+              <th scope="col" id="altasThPlaya">Playa asignada</th>
+              <th scope="col"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody id="altasTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="empty-state" id="altasEmptyState" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M18 8v6M15 11h6"/></svg>
+        <p>No hay altas pendientes</p>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -1588,6 +1624,7 @@
 <script src="js/panel.js" defer></script>
 <script src="js/reportes.js" defer></script>
 <script src="js/mapa-nidos.js" defer></script>
+<script src="js/altas.js" defer></script>
 <script src="js/nav.js" defer></script>
 <script src="js/pwa.js" defer></script>
 </body>

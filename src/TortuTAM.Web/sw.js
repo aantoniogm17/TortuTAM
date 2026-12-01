@@ -25,7 +25,7 @@
   deploy real, a partir del commit, para no depender de que alguien la suba
   a mano.
 */
-var CACHE_VERSION = 'v4';
+var CACHE_VERSION = 'v5';
 var CACHE_NAME = 'tortutam-shell-' + CACHE_VERSION;
 
 var APP_SHELL = [
@@ -41,6 +41,7 @@ var APP_SHELL = [
   'css/mapa.css',
   'css/registros-campo.css',
   'css/auth.css',
+  'css/altas.css',
   'js/api.js',
   'js/permisos.js',
   'js/auth.js',
@@ -61,6 +62,7 @@ var APP_SHELL = [
   'vendor/jspdf.umd.min.js',
   'vendor/jspdf.plugin.autotable.min.js',
   'js/mapa-nidos.js',
+  'js/altas.js',
   'js/nav.js',
   'js/pwa.js'
 ];
