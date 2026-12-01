@@ -86,19 +86,20 @@ No hace falta ningún paso manual para aplicar estos scripts en un ambiente ya d
 
 ## Roles y cuenta semilla
 
-Al iniciar, `IdentitySeeder` (`Services/IdentitySeeder.cs`) garantiza que existan los tres roles (`UsuarioNormal`, `Administrador`, `Superadmin`) y, si no hay ninguna cuenta con el correo configurado en `IdentitySeed:SuperadminEmail`, crea una cuenta Superadmin con esas credenciales.
+Al iniciar, `IdentitySeeder` (`Services/IdentitySeeder.cs`) garantiza que existan los cinco roles (`Tecnico`, `Veterinario`, `Coordinador`, `Jefe`, `Superadmin`) y, si no hay ninguna cuenta con el correo configurado en `IdentitySeed:SuperadminEmail`, crea una cuenta Superadmin con esas credenciales.
 
 `appsettings.json` solo trae un valor de ejemplo para el correo (`superadmin@tortutam.local`, no es sensible); la contraseña (`IdentitySeed:SuperadminPassword`) llega vacía a propósito. Si toca crear la cuenta semilla (primer arranque contra una base de datos sin usuarios) y esa clave no está configurada por fuera del repo (user-secrets, variable de entorno, o el mecanismo de secretos del hosting), `IdentitySeeder` lanza una excepción clara al iniciar en vez de crear una cuenta con una contraseña que quedaría pública en el historial de git. Ver la sección anterior para configurarla localmente con user-secrets.
 
-Con esa cuenta, un Superadmin puede dar de alta cuentas de Administrador, y un Administrador puede dar de alta cuentas de Usuario normal, vía `POST /api/usuarios` (ver más abajo). Nadie crea cuentas de Superadmin desde la API; eso queda fuera de alcance de este issue y se resuelve manualmente (seed o acceso directo a base de datos) hasta que se defina ese flujo.
+Con esa cuenta, un Superadmin puede dar de alta cuentas de cualquier rol vía `POST /api/usuarios`; un Jefe puede crear hasta Coordinador y un Coordinador solo Técnico y Veterinario de su playa (ver más abajo).
 
 ## Endpoints incluidos
 
 - `POST /api/auth/login`: recibe `email`/`password`, valida contra Identity (con bloqueo tras intentos fallidos) y devuelve un JWT junto con roles y datos básicos del usuario.
-- `GET /api/usuarios`: lista usuarios con sus roles. Requiere rol `Administrador` o `Superadmin`.
-- `POST /api/usuarios`: crea un usuario. Requiere rol `Administrador` o `Superadmin`; un `Administrador` solo puede crear usuarios con rol `UsuarioNormal`, un `Superadmin` puede crear `UsuarioNormal` o `Administrador` (nunca `Superadmin` por esta vía).
-
-Restringir qué ficha puede editar cada rol queda fuera de alcance de este issue (se resuelve en los endpoints de fichas, en otro issue).
+- `POST /api/auth/registro`: crea una cuenta Técnico en estado Pendiente (202); no devuelve token. El login de una cuenta Pendiente responde "Cuenta en revisión" y el de una Desactivada, el rechazo genérico. La respuesta de login incluye `playaId` y `estado`, y el JWT lleva los claims `playa_id` y `estado`.
+- `GET /api/usuarios`: lista usuarios con rol, playa y estado. Coordinador ve solo Técnicos y Veterinarios de su playa; Jefe y Superadmin ven todos.
+- `POST /api/usuarios`: crea un usuario (campo opcional `playaId`; un Coordinador siempre crea en su playa). Roles asignables: Coordinador, Técnico y Veterinario; Jefe, hasta Coordinador; Superadmin, todos.
+- `PUT /api/usuarios/{id}/rol`, `POST /api/usuarios/{id}/desactivar`, `POST /api/usuarios/{id}/reactivar`: cambian rol y estado con las mismas reglas de alcance (reactivar también aprueba cuentas Pendientes). Nadie modifica su propia cuenta por estos endpoints.
+- Fichas, limpiezas, varamientos, necropsias, nidos, panel y reportes aplican las reglas por rol y playa (`Services/Autorizacion`): las cuentas Técnico, Veterinario y Coordinador sin playa reciben 403; `PUT` de fichas, varamientos y necropsias requiere Coordinador o superior (Coordinador solo en su playa); `DELETE` requiere Jefe o Superadmin; crear necropsia requiere Veterinario o superior; el panel requiere Coordinador o superior.
 
 ## Decisión de diseño: sesión offline con JWT
 

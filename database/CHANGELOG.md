@@ -34,3 +34,4 @@
 | 0028 | 2026-10-27 | Crea `varamiento_etiquetas`, `varamiento_hallazgos` y `varamiento_fotos`. |
 | 0029 | 2026-10-27 | Crea `necropsias` (relación 1 a 0/1 con `varamientos`). |
 | 0030 | 2026-10-27 | Trigger de `actualizado_en` en `necropsias`. |
+| 0031 | 2026-12-01 | Nuevo esquema de roles: agrega `PlayaId` y `Estado` a `identity_usuarios`, renombra el rol `UsuarioNormal` a `Tecnico`, crea los roles `Veterinario`, `Coordinador` y `Jefe`, y crea `solicitudes_traslado`. |

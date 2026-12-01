@@ -11,4 +11,8 @@ public class ApplicationUser : IdentityUser<Guid>
     public required string Iniciales { get; set; }
 
     public bool Activo { get; set; } = true;
+
+    public int? PlayaId { get; set; }
+
+    public EstadoCuenta Estado { get; set; } = EstadoCuenta.Activa;
 }

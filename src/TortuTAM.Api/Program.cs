@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using TortuTAM.Api.Data;
 using TortuTAM.Api.Models;
 using TortuTAM.Api.Services;
+using TortuTAM.Api.Services.Autorizacion;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -101,7 +102,22 @@ builder.Services
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(Politicas.Registrar);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("publico", httpContext =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocido",
+            _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IContextoUsuario, ContextoUsuario>();
 
 const string PoliticaCorsDesarrollo = "PoliticaCorsDesarrollo";
 
@@ -129,6 +145,7 @@ if (app.Environment.IsDevelopment())
     app.UseCors(PoliticaCorsDesarrollo);
 }
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

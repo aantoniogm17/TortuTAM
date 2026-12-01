@@ -9,13 +9,18 @@ using TortuTAM.Api.Contracts.Fichas;
 using TortuTAM.Api.Data;
 using TortuTAM.Api.Models.Dominio;
 using TortuTAM.Api.Services;
+using TortuTAM.Api.Services.Autorizacion;
 
 namespace TortuTAM.Api.Controllers;
 
 [ApiController]
 [Route("api/fichas")]
 [Authorize]
-public class FichasController(DominioDbContext dominioDb, IAlmacenamientoFotos almacenamientoFotos) : ControllerBase
+[AccesoDatos]
+public class FichasController(
+    DominioDbContext dominioDb,
+    IAlmacenamientoFotos almacenamientoFotos,
+    IContextoUsuario contextoUsuario) : ControllerBase
 {
     private const string EncabezadoIdempotencia = "Idempotency-Key";
 
@@ -27,6 +32,12 @@ public class FichasController(DominioDbContext dominioDb, IAlmacenamientoFotos a
     [HttpPost]
     public async Task<ActionResult<FichaDetalleResponse>> Crear(FichaRequest request, CancellationToken cancellationToken)
     {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
+        if (!usuario.PuedeAccederAPlaya(request.PlayaId))
+        {
+            return this.Prohibido(ControllerBaseExtensions.MensajeFueraDePlaya);
+        }
+
         var claveIdempotencia = ObtenerClaveIdempotencia();
         if (!string.IsNullOrWhiteSpace(claveIdempotencia))
         {
@@ -94,7 +105,13 @@ public class FichasController(DominioDbContext dominioDb, IAlmacenamientoFotos a
         page = page < 1 ? 1 : page;
         pageSize = pageSize is < 1 or > 100 ? 20 : pageSize;
 
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
         var query = dominioDb.Fichas.AsQueryable();
+
+        if (usuario.PlayaRestringida is { } playaUsuario)
+        {
+            query = query.Where(f => f.PlayaId == playaUsuario);
+        }
 
         if (!string.IsNullOrWhiteSpace(numeroFicha))
         {
@@ -156,13 +173,16 @@ public class FichasController(DominioDbContext dominioDb, IAlmacenamientoFotos a
     [HttpGet("{id:int}")]
     public async Task<ActionResult<FichaDetalleResponse>> Detalle(int id, CancellationToken cancellationToken)
     {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
         var detalle = await CargarDetalleAsync(f => f.Id == id, cancellationToken);
-        return detalle is null ? NotFound() : Ok(detalle);
+        return detalle is null || !usuario.PuedeAccederAPlaya(detalle.PlayaId) ? NotFound() : Ok(detalle);
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Politicas.EditarFichas)]
     public async Task<ActionResult<FichaDetalleResponse>> Actualizar(int id, FichaRequest request, CancellationToken cancellationToken)
     {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
         var ficha = await dominioDb.Fichas
             .Include(f => f.Marcas)
             .AsTracking()
@@ -171,6 +191,11 @@ public class FichasController(DominioDbContext dominioDb, IAlmacenamientoFotos a
         if (ficha is null)
         {
             return NotFound();
+        }
+
+        if (!usuario.PuedeEditarFicha(ficha.PlayaId) || !usuario.PuedeEditarFicha(request.PlayaId))
+        {
+            return this.Prohibido(ControllerBaseExtensions.MensajeFueraDePlaya);
         }
 
         var errores = await ValidarAsync(request, cancellationToken);
@@ -207,7 +232,7 @@ public class FichasController(DominioDbContext dominioDb, IAlmacenamientoFotos a
     public async Task<ActionResult<IReadOnlyList<FichaFotoResponse>>> SubirFotos(
         int id, [FromForm] IFormFileCollection archivos, CancellationToken cancellationToken)
     {
-        var fichaExiste = await dominioDb.Fichas.AnyAsync(f => f.Id == id, cancellationToken);
+        var fichaExiste = await FichaVisibleAsync(id, cancellationToken);
         if (!fichaExiste)
         {
             return NotFound();
@@ -245,7 +270,7 @@ public class FichasController(DominioDbContext dominioDb, IAlmacenamientoFotos a
     [HttpGet("{id:int}/fotos")]
     public async Task<ActionResult<IReadOnlyList<FichaFotoResponse>>> ListarFotos(int id, CancellationToken cancellationToken)
     {
-        var fichaExiste = await dominioDb.Fichas.AnyAsync(f => f.Id == id, cancellationToken);
+        var fichaExiste = await FichaVisibleAsync(id, cancellationToken);
         if (!fichaExiste)
         {
             return NotFound();
@@ -264,7 +289,7 @@ public class FichasController(DominioDbContext dominioDb, IAlmacenamientoFotos a
     {
         var foto = await dominioDb.FichaFotos
             .FirstOrDefaultAsync(f => f.Id == fotoId && f.FichaId == id, cancellationToken);
-        if (foto is null)
+        if (foto is null || !await FichaVisibleAsync(id, cancellationToken))
         {
             return NotFound();
         }
@@ -282,6 +307,29 @@ public class FichasController(DominioDbContext dominioDb, IAlmacenamientoFotos a
 
         var flujo = System.IO.File.OpenRead(rutaFisica);
         return File(flujo, tipoContenido);
+    }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Policy = Politicas.EliminarFichas)]
+    public async Task<IActionResult> Eliminar(int id, CancellationToken cancellationToken)
+    {
+        var eliminadas = await dominioDb.Fichas
+            .Where(f => f.Id == id)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        return eliminadas == 0 ? NotFound() : NoContent();
+    }
+
+    private async Task<bool> FichaVisibleAsync(int id, CancellationToken cancellationToken)
+    {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
+        var consulta = dominioDb.Fichas.Where(f => f.Id == id);
+        if (usuario.PlayaRestringida is { } playaUsuario)
+        {
+            consulta = consulta.Where(f => f.PlayaId == playaUsuario);
+        }
+
+        return await consulta.AnyAsync(cancellationToken);
     }
 
     private async Task<List<string>> ValidarAsync(FichaRequest request, CancellationToken cancellationToken)

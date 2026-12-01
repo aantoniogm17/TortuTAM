@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
+using TortuTAM.Api.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TortuTAM.Api.Contracts.Auth;
@@ -12,13 +15,28 @@ namespace TortuTAM.Api.Controllers;
 public class AuthController(
     SignInManager<ApplicationUser> signInManager,
     UserManager<ApplicationUser> userManager,
-    IJwtTokenService jwtTokenService) : ControllerBase
+    IJwtTokenService jwtTokenService,
+    DominioDbContext dominioDb) : ControllerBase
 {
+    [AllowAnonymous]
+    [HttpGet("playas")]
+    [EnableRateLimiting("publico")]
+    public async Task<ActionResult<IReadOnlyList<PlayaPublicaResponse>>> Playas(CancellationToken cancellationToken)
+    {
+        var playas = await dominioDb.Playas
+            .AsNoTracking()
+            .OrderBy(p => p.Nombre)
+            .Select(p => new PlayaPublicaResponse(p.Id, p.Nombre ?? p.Codigo))
+            .ToListAsync(cancellationToken);
+
+        return Ok(playas);
+    }
+
     [HttpPost("login")]
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest request)
     {
         var usuario = await userManager.FindByEmailAsync(request.Email);
-        if (usuario is null || !usuario.Activo)
+        if (usuario is null)
         {
             return Unauthorized(new { mensaje = "Credenciales inválidas." });
         }
@@ -34,23 +52,32 @@ public class AuthController(
             return Unauthorized(new { mensaje = "Credenciales inválidas." });
         }
 
+        if (usuario.Estado == EstadoCuenta.Pendiente)
+        {
+            return Unauthorized(new { mensaje = "Cuenta en revisión." });
+        }
+
+        if (usuario.Estado != EstadoCuenta.Activa || !usuario.Activo)
+        {
+            return Unauthorized(new { mensaje = "Credenciales inválidas." });
+        }
+
         var roles = await userManager.GetRolesAsync(usuario);
         var token = jwtTokenService.CrearToken(usuario, roles);
 
-        return Ok(new LoginResponse(
-            token.Token,
-            token.ExpiraEnUtc,
-            usuario.Id,
-            usuario.Email!,
-            usuario.NombreCompleto,
-            usuario.Codigo,
-            usuario.Iniciales,
-            [.. roles]));
+        return Ok(CrearRespuesta(usuario, token, roles));
     }
 
     [HttpPost("registro")]
-    public async Task<ActionResult<LoginResponse>> Registro(RegistroRequest request)
+    [EnableRateLimiting("publico")]
+    public async Task<ActionResult<LoginResponse>> Registro(RegistroRequest request, CancellationToken cancellationToken)
     {
+        var playaValida = await dominioDb.Playas.AnyAsync(p => p.Id == request.PlayaId, cancellationToken);
+        if (!playaValida)
+        {
+            return BadRequest(new { mensaje = "La playa seleccionada no existe." });
+        }
+
         var existente = await userManager.FindByEmailAsync(request.Email);
         if (existente is not null)
         {
@@ -64,7 +91,10 @@ public class AuthController(
             EmailConfirmed = true,
             NombreCompleto = $"{request.Nombre.Trim()} {request.Apellido.Trim()}",
             Codigo = await GenerarCodigoUnicoAsync(),
-            Iniciales = ObtenerIniciales(request.Nombre, request.Apellido)
+            Iniciales = ObtenerIniciales(request.Nombre, request.Apellido),
+            PlayaId = request.PlayaId,
+            Estado = EstadoCuenta.Pendiente,
+            Activo = false
         };
 
         var resultado = await userManager.CreateAsync(usuario, request.Password);
@@ -78,23 +108,22 @@ public class AuthController(
             return BadRequest(new { errores = resultado.Errors.Select(e => e.Description) });
         }
 
-        await userManager.AddToRoleAsync(usuario, Roles.UsuarioNormal);
+        await userManager.AddToRoleAsync(usuario, Roles.Tecnico);
 
-        var roles = await userManager.GetRolesAsync(usuario);
-        var token = jwtTokenService.CrearToken(usuario, roles);
-
-        var respuesta = new LoginResponse(
-            token.Token,
-            token.ExpiraEnUtc,
-            usuario.Id,
-            usuario.Email!,
-            usuario.NombreCompleto,
-            usuario.Codigo,
-            usuario.Iniciales,
-            [.. roles]);
-
-        return StatusCode(StatusCodes.Status201Created, respuesta);
+        return StatusCode(StatusCodes.Status202Accepted, new { mensaje = "Cuenta en revisión." });
     }
+
+    private static LoginResponse CrearRespuesta(ApplicationUser usuario, JwtTokenResult token, IList<string> roles) => new(
+        token.Token,
+        token.ExpiraEnUtc,
+        usuario.Id,
+        usuario.Email!,
+        usuario.NombreCompleto,
+        usuario.Codigo,
+        usuario.Iniciales,
+        [.. roles],
+        usuario.PlayaId,
+        usuario.Estado);
 
     private static string ObtenerIniciales(string nombre, string apellido)
     {

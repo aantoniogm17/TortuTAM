@@ -9,13 +9,18 @@ using TortuTAM.Api.Contracts.Varamientos;
 using TortuTAM.Api.Data;
 using TortuTAM.Api.Models.Dominio;
 using TortuTAM.Api.Services;
+using TortuTAM.Api.Services.Autorizacion;
 
 namespace TortuTAM.Api.Controllers;
 
 [ApiController]
 [Route("api/varamientos")]
 [Authorize]
-public class VaramientosController(DominioDbContext dominioDb, IAlmacenamientoFotos almacenamientoFotos) : ControllerBase
+[AccesoDatos]
+public class VaramientosController(
+    DominioDbContext dominioDb,
+    IAlmacenamientoFotos almacenamientoFotos,
+    IContextoUsuario contextoUsuario) : ControllerBase
 {
     private const string EncabezadoIdempotencia = "Idempotency-Key";
     private const string CondicionVivo = "vivo";
@@ -47,6 +52,14 @@ public class VaramientosController(DominioDbContext dominioDb, IAlmacenamientoFo
     [HttpPost]
     public async Task<ActionResult<VaramientoDetalleResponse>> Crear(VaramientoRequest request, CancellationToken cancellationToken)
     {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
+        if (!usuario.TryResolverPlaya(request.PlayaId, out var playaResuelta))
+        {
+            return this.Prohibido(ControllerBaseExtensions.MensajeFueraDePlaya);
+        }
+
+        request = request with { PlayaId = playaResuelta };
+
         var claveIdempotencia = ObtenerClaveIdempotencia();
         if (!string.IsNullOrWhiteSpace(claveIdempotencia))
         {
@@ -70,7 +83,7 @@ public class VaramientosController(DominioDbContext dominioDb, IAlmacenamientoFo
 
         var varamiento = new Varamiento
         {
-            ObservadorNombre = request.ObservadorNombre,
+            ObservadorNombre = usuario.NombreCompleto,
             EspecieCodigo = request.EspecieCodigo,
             CondicionCodigo = request.CondicionCodigo
         };
@@ -126,7 +139,13 @@ public class VaramientosController(DominioDbContext dominioDb, IAlmacenamientoFo
         page = page < 1 ? 1 : page;
         pageSize = pageSize is < 1 or > 100 ? 20 : pageSize;
 
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
         var query = dominioDb.Varamientos.AsQueryable();
+
+        if (usuario.PlayaRestringida is { } playaUsuario)
+        {
+            query = query.Where(v => v.PlayaId == playaUsuario);
+        }
 
         if (fechaDesde is not null)
         {
@@ -185,13 +204,27 @@ public class VaramientosController(DominioDbContext dominioDb, IAlmacenamientoFo
     [HttpGet("{id:int}")]
     public async Task<ActionResult<VaramientoDetalleResponse>> Detalle(int id, CancellationToken cancellationToken)
     {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
         var detalle = await CargarDetalleAsync(v => v.Id == id, cancellationToken);
-        return detalle is null ? NotFound() : Ok(detalle);
+        return detalle is null || !usuario.PuedeAccederAPlaya(detalle.PlayaId) ? NotFound() : Ok(detalle);
+    }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Policy = Politicas.EliminarFichas)]
+    public async Task<IActionResult> Eliminar(int id, CancellationToken cancellationToken)
+    {
+        var eliminados = await dominioDb.Varamientos
+            .Where(v => v.Id == id)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        return eliminados == 0 ? NotFound() : NoContent();
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Politicas.EditarFichas)]
     public async Task<ActionResult<VaramientoDetalleResponse>> Actualizar(int id, VaramientoRequest request, CancellationToken cancellationToken)
     {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
         var varamiento = await dominioDb.Varamientos
             .Include(v => v.Etiquetas)
             .Include(v => v.Hallazgos)
@@ -202,6 +235,15 @@ public class VaramientosController(DominioDbContext dominioDb, IAlmacenamientoFo
         {
             return NotFound();
         }
+
+        if (!usuario.TryResolverPlaya(request.PlayaId, out var playaResuelta)
+            || !usuario.PuedeEditarFicha(varamiento.PlayaId)
+            || !usuario.PuedeEditarFicha(playaResuelta))
+        {
+            return this.Prohibido(ControllerBaseExtensions.MensajeFueraDePlaya);
+        }
+
+        request = request with { PlayaId = playaResuelta };
 
         var errores = await ValidarAsync(request, cancellationToken);
 
@@ -253,7 +295,7 @@ public class VaramientosController(DominioDbContext dominioDb, IAlmacenamientoFo
     public async Task<ActionResult<IReadOnlyList<VaramientoFotoResponse>>> SubirFotos(
         int id, [FromForm] IFormFileCollection archivos, CancellationToken cancellationToken)
     {
-        var varamientoExiste = await dominioDb.Varamientos.AnyAsync(v => v.Id == id, cancellationToken);
+        var varamientoExiste = await VaramientoVisibleAsync(id, cancellationToken);
         if (!varamientoExiste)
         {
             return NotFound();
@@ -291,7 +333,7 @@ public class VaramientosController(DominioDbContext dominioDb, IAlmacenamientoFo
     [HttpGet("{id:int}/fotos")]
     public async Task<ActionResult<IReadOnlyList<VaramientoFotoResponse>>> ListarFotos(int id, CancellationToken cancellationToken)
     {
-        var varamientoExiste = await dominioDb.Varamientos.AnyAsync(v => v.Id == id, cancellationToken);
+        var varamientoExiste = await VaramientoVisibleAsync(id, cancellationToken);
         if (!varamientoExiste)
         {
             return NotFound();
@@ -306,7 +348,7 @@ public class VaramientosController(DominioDbContext dominioDb, IAlmacenamientoFo
     {
         var foto = await dominioDb.VaramientoFotos
             .FirstOrDefaultAsync(f => f.Id == fotoId && f.VaramientoId == id, cancellationToken);
-        if (foto is null)
+        if (foto is null || !await VaramientoVisibleAsync(id, cancellationToken))
         {
             return NotFound();
         }
@@ -326,16 +368,21 @@ public class VaramientosController(DominioDbContext dominioDb, IAlmacenamientoFo
         return File(flujo, tipoContenido);
     }
 
+    private async Task<bool> VaramientoVisibleAsync(int id, CancellationToken cancellationToken)
+    {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
+        var consulta = dominioDb.Varamientos.Where(v => v.Id == id);
+        if (usuario.PlayaRestringida is { } playaUsuario)
+        {
+            consulta = consulta.Where(v => v.PlayaId == playaUsuario);
+        }
+
+        return await consulta.AnyAsync(cancellationToken);
+    }
+
     private async Task<List<string>> ValidarAsync(VaramientoRequest request, CancellationToken cancellationToken)
     {
         var errores = new List<string>();
-
-        if (string.IsNullOrWhiteSpace(request.ObservadorNombre))
-        {
-            errores.Add("observador_nombre es obligatorio.");
-        }
-
-        CodigosSeleccion.ValidarLongitud(errores, "observador_nombre", request.ObservadorNombre, 120);
 
         if (request.PlayaId is not null
             && !await dominioDb.Playas.AnyAsync(p => p.Id == request.PlayaId, cancellationToken))
@@ -482,7 +529,6 @@ public class VaramientosController(DominioDbContext dominioDb, IAlmacenamientoFo
 
     private static void AplicarCambios(Varamiento varamiento, VaramientoRequest request)
     {
-        varamiento.ObservadorNombre = request.ObservadorNombre;
         varamiento.PlayaId = request.PlayaId;
         varamiento.Latitud = request.Latitud;
         varamiento.Longitud = request.Longitud;

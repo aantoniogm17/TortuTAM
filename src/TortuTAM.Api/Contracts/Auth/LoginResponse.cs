@@ -1,3 +1,5 @@
+using TortuTAM.Api.Models;
+
 namespace TortuTAM.Api.Contracts.Auth;
 
 public record LoginResponse(
@@ -8,4 +10,6 @@ public record LoginResponse(
     string NombreCompleto,
     string Codigo,
     string Iniciales,
-    IReadOnlyList<string> Roles);
+    IReadOnlyList<string> Roles,
+    int? PlayaId,
+    EstadoCuenta Estado);
