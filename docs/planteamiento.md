@@ -24,11 +24,17 @@ TortuTAM digitaliza la captura de datos del Programa Binacional para la Recupera
 
 Autenticación vía ASP.NET Core Identity. El inicio de sesión requiere conexión, pero la sesión (token) queda guardada en el dispositivo para que la app siga funcionando offline en campo; la sincronización de fichas capturadas usa esa misma sesión al recuperar señal.
 
+Cada cuenta tiene un rol, una playa asignada (`PlayaId`) y un estado. Las cuentas de Técnico, Veterinario y Coordinador sin playa asignada reciben 403 con un mensaje claro en los endpoints de datos hasta que se les asigne una; Jefe y Superadmin no requieren playa.
+
 | Rol | Alcance |
 |---|---|
-| Usuario normal | Captura fichas y puede modificar cualquier ficha de cualquier playa del programa (no está restringido a una playa específica) |
-| Administrador | Control total sobre datos, catálogos y cuentas de Usuario normal. No puede crear ni gestionar cuentas de Administrador |
-| Superadmin | Único rol que gestiona cuentas de Administrador y el único con acceso para hacer cambios a nivel de código/despliegue |
+| Técnico | Crea fichas de anidación, limpieza y varamiento solo en su playa y ve solo información de su playa. No edita fichas |
+| Veterinario | Todo lo del Técnico, más crear fichas de necropsia |
+| Coordinador | Todo lo del Veterinario, más panel y estadísticas de su playa y edición de fichas de su playa. No elimina fichas. Lista, crea y modifica Técnicos y Veterinarios de su playa (solo puede asignar esos dos roles) |
+| Jefe | Todo lo del Coordinador en todas las playas, elimina fichas y ve el panel de todas las playas. Modifica cualquier cuenta de rango hasta Coordinador y asigna hasta ese rol |
+| Superadmin | Todo lo del Jefe; único que modifica catálogos, que crea o gestiona cuentas Jefe y Superadmin y que accede a cambios a nivel de código/despliegue |
+
+Estados de cuenta: `Pendiente` (registro propio en espera de revisión; el login responde "Cuenta en revisión"), `Activa` y `Desactivada` (el login se rechaza con el mensaje genérico de credenciales inválidas). El registro público crea una cuenta Técnico en estado Pendiente; un Jefe o Superadmin la activa con `POST /api/usuarios/{id}/reactivar`. El cambio de playa y los traslados entre playas quedan fuera de este esquema por ahora.
 
 ## Pendientes
 

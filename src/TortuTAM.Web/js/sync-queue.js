@@ -289,8 +289,18 @@
     });
   }
 
+  // Registros encolados antes del cambio de roles traen el nombre del
+  // observador y las iniciales; el servidor ahora los toma de la cuenta.
+  function limpiarCamposObsoletos(registro){
+    if(registro.payload && typeof registro.payload === 'object'){
+      delete registro.payload.formulo;
+      delete registro.payload.observadorNombre;
+    }
+  }
+
   function procesarRegistro(registro){
     if(!api){ return Promise.resolve('pendiente'); }
+    limpiarCamposObsoletos(registro);
     if(registro.estado === 'atencion'){ return Promise.resolve('atencion'); }
     if(registro.estado === 'fotos_pendientes'){ return subirFotosPendientes(registro); }
     return usaIdempotenciaYFotos(registro.tipo) ? sincronizarConFotos(registro) : sincronizarSinFotos(registro);

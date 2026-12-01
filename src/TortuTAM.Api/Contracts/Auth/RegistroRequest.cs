@@ -15,4 +15,7 @@ public class RegistroRequest
 
     [Required, MinLength(8)]
     public required string Password { get; set; }
+
+    [Required, Range(1, int.MaxValue)]
+    public int? PlayaId { get; set; }
 }

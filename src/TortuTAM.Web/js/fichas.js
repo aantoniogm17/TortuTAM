@@ -30,6 +30,13 @@
   var ICONO_VER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>';
   var ICONO_EDITAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
 
+  function permisos(){
+    return (window.TortuTAM && window.TortuTAM.permisos) || {
+      puedeEditarFichas: function(){ return false; },
+      botonEliminar: function(){ return null; }
+    };
+  }
+
   function val(id){
     var el = document.getElementById(id);
     return el ? el.value.trim() : '';
@@ -221,14 +228,21 @@
     verBtn.addEventListener('click', function(){ abrirDrawer(f.id, 'ver', verBtn); });
     contenedorAcciones.appendChild(verBtn);
 
-    var editarBtn = document.createElement('button');
-    editarBtn.type = 'button';
-    editarBtn.className = 'icon-btn';
-    editarBtn.title = 'Editar';
-    editarBtn.setAttribute('aria-label', 'Editar ficha ' + (f.numeroFicha || ''));
-    editarBtn.innerHTML = ICONO_EDITAR;
-    editarBtn.addEventListener('click', function(){ abrirDrawer(f.id, 'editar', editarBtn); });
-    contenedorAcciones.appendChild(editarBtn);
+    if(permisos().puedeEditarFichas()){
+      var editarBtn = document.createElement('button');
+      editarBtn.type = 'button';
+      editarBtn.className = 'icon-btn';
+      editarBtn.title = 'Editar';
+      editarBtn.setAttribute('aria-label', 'Editar ficha ' + (f.numeroFicha || ''));
+      editarBtn.innerHTML = ICONO_EDITAR;
+      editarBtn.addEventListener('click', function(){ abrirDrawer(f.id, 'editar', editarBtn); });
+      contenedorAcciones.appendChild(editarBtn);
+    }
+
+    var eliminarBtn = permisos().botonEliminar('la ficha ' + (f.numeroFicha || ''), function(){
+      return api.eliminarFicha(f.id).then(function(){ cargarFichas(); });
+    });
+    if(eliminarBtn){ contenedorAcciones.appendChild(eliminarBtn); }
 
     tdAcciones.appendChild(contenedorAcciones);
     tr.appendChild(tdAcciones);
@@ -385,7 +399,7 @@
       + kv('Zona', detalle.zona)
       + kv('Especie', nombreEspecie(detalle.especieCodigo))
       + kv('Sexo', detalle.sexo ? (SEXOS[detalle.sexo] || detalle.sexo) : '')
-      + kv('Formulo', detalle.formulo)
+      + kv('Formuló', detalle.formulo)
       + '</div></div>';
 
     html += '<div class="detail-block"><h4>Ubicacion del nido</h4><div class="kv-grid">'
@@ -426,7 +440,9 @@
       + (detalle.actualizadoEn ? ' · Actualizado: ' + escapeHtml(formatFechaHora(detalle.actualizadoEn)) : '')
       + '</p>';
 
-    html += '<div class="form-actions"><button type="button" class="btn" id="fichaDrawerEditarBtn">Editar ficha</button></div>';
+    if(permisos().puedeEditarFichas()){
+      html += '<div class="form-actions"><button type="button" class="btn" id="fichaDrawerEditarBtn">Editar ficha</button></div>';
+    }
 
     return html;
   }
@@ -520,7 +536,7 @@
 
     api.obtenerFicha(id).then(function(detalle){
       detalleActual = detalle;
-      if(modoInicial === 'editar'){ mostrarEdicion(detalle); }
+      if(modoInicial === 'editar' && permisos().puedeEditarFichas()){ mostrarEdicion(detalle); }
       else { mostrarDetalle(detalle); }
     }).catch(function(err){
       drawerTitle.textContent = 'Ficha';

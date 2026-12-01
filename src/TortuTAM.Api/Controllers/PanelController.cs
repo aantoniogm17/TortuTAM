@@ -4,13 +4,17 @@ using Microsoft.EntityFrameworkCore;
 using TortuTAM.Api.Contracts.Fichas;
 using TortuTAM.Api.Contracts.Panel;
 using TortuTAM.Api.Data;
+using TortuTAM.Api.Services.Autorizacion;
 
 namespace TortuTAM.Api.Controllers;
 
 [ApiController]
 [Route("api/panel")]
-[Authorize]
-public class PanelController(DominioDbContext dominioDb) : ControllerBase
+[Authorize(Policy = Politicas.VerPanel)]
+[AccesoDatos]
+public class PanelController(
+    DominioDbContext dominioDb,
+    IContextoUsuario contextoUsuario) : ControllerBase
 {
     private const int LimiteUltimasFichasPorDefecto = 10;
 
@@ -23,16 +27,32 @@ public class PanelController(DominioDbContext dominioDb) : ControllerBase
     {
         limite = limite is < 1 or > 100 ? LimiteUltimasFichasPorDefecto : limite;
 
-        var fichasRegistradas = await dominioDb.Fichas.CountAsync(cancellationToken);
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
+        var playaUsuario = usuario.PlayaRestringida;
 
-        var huevosColectados = await dominioDb.Fichas
+        var fichas = dominioDb.Fichas.AsQueryable();
+        var limpiezas = dominioDb.FichasLimpieza.AsQueryable();
+        var exitos = dominioDb.VwExitoEclosion.AsQueryable();
+        var playas = dominioDb.Playas.AsQueryable();
+
+        if (playaUsuario is not null)
+        {
+            fichas = fichas.Where(f => f.PlayaId == playaUsuario);
+            limpiezas = limpiezas.Where(f => f.PlayaId == playaUsuario);
+            exitos = exitos.Where(v => dominioDb.FichasLimpieza.Any(l => l.Id == v.FichaLimpiezaId && l.PlayaId == playaUsuario));
+            playas = playas.Where(p => p.Id == playaUsuario);
+        }
+
+        var fichasRegistradas = await fichas.CountAsync(cancellationToken);
+
+        var huevosColectados = await fichas
             .Select(f => (long?)f.HuevosColectados)
             .SumAsync(cancellationToken) ?? 0;
 
-        var nidosEnCorral = await dominioDb.Fichas
+        var nidosEnCorral = await fichas
             .CountAsync(f => f.UsoNidoCodigo == CodigoUsoNidoCorral, cancellationToken);
 
-        var promedioHuevosPorNido = await dominioDb.Fichas
+        var promedioHuevosPorNido = await fichas
             .Select(f => (decimal?)f.HuevosColectados)
             .AverageAsync(cancellationToken);
 
@@ -40,19 +60,19 @@ public class PanelController(DominioDbContext dominioDb) : ControllerBase
         // registrarse sin enlazar la ficha de anidación original), así que se
         // cuenta la propia tabla de limpiezas en vez de fichas de anidación con
         // limpieza asociada: cada fila ahí ya representa un nido limpiado/exhumado.
-        var nidosConLimpieza = await dominioDb.FichasLimpieza.CountAsync(cancellationToken);
+        var nidosConLimpieza = await limpiezas.CountAsync(cancellationToken);
 
-        var criasVivas = await dominioDb.VwExitoEclosion
+        var criasVivas = await exitos
             .Select(v => (long?)v.CriasVivasTotales)
             .SumAsync(cancellationToken) ?? 0;
 
-        var porcentajeExitoEclosionPromedio = await dominioDb.VwExitoEclosion
+        var porcentajeExitoEclosionPromedio = await exitos
             .Select(v => v.PorcentajeEclosion)
             .AverageAsync(cancellationToken);
 
         var huevosPorPlaya = await (
-            from f in dominioDb.Fichas
-            join p in dominioDb.Playas on f.PlayaId equals p.Id
+            from f in fichas
+            join p in playas on f.PlayaId equals p.Id
             group f by new { p.Id, p.Codigo, p.Nombre } into g
             orderby g.Key.Codigo
             select new HuevosPorPlayaResponse(
@@ -62,7 +82,7 @@ public class PanelController(DominioDbContext dominioDb) : ControllerBase
                 g.Sum(f => (long?)f.HuevosColectados) ?? 0))
             .ToListAsync(cancellationToken);
 
-        var ultimasFichas = await dominioDb.Fichas
+        var ultimasFichas = await fichas
             .OrderByDescending(f => f.CreadoEn)
             .ThenByDescending(f => f.Id)
             .Take(limite)

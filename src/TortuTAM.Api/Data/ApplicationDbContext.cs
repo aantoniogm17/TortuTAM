@@ -19,6 +19,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(u => u.Codigo).HasMaxLength(20).IsRequired();
             entity.Property(u => u.Iniciales).HasMaxLength(10).IsRequired();
             entity.HasIndex(u => u.Codigo).IsUnique();
+            entity.Property(u => u.PlayaId);
+            entity.Property(u => u.Estado).HasConversion<byte>();
         });
 
         builder.Entity<IdentityRole<Guid>>(entity => entity.ToTable("identity_roles"));

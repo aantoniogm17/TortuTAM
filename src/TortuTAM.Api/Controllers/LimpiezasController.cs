@@ -7,19 +7,39 @@ using TortuTAM.Api.Contracts.Common;
 using TortuTAM.Api.Contracts.Limpiezas;
 using TortuTAM.Api.Data;
 using TortuTAM.Api.Models.Dominio;
+using TortuTAM.Api.Services.Autorizacion;
 
 namespace TortuTAM.Api.Controllers;
 
 [ApiController]
 [Route("api/limpiezas")]
 [Authorize]
-public class LimpiezasController(DominioDbContext dominioDb) : ControllerBase
+[AccesoDatos]
+public class LimpiezasController(
+    DominioDbContext dominioDb,
+    IContextoUsuario contextoUsuario) : ControllerBase
 {
     private static readonly string[] SiNoValidos = ["S", "N"];
 
     [HttpPost]
     public async Task<ActionResult<FichaLimpiezaDetalleResponse>> Crear(FichaLimpiezaRequest request, CancellationToken cancellationToken)
     {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
+        if (!usuario.TryResolverPlaya(request.PlayaId, out var playaResuelta))
+        {
+            return this.Prohibido(ControllerBaseExtensions.MensajeFueraDePlaya);
+        }
+
+        request = request with { PlayaId = playaResuelta };
+
+        if (usuario.PlayaRestringida is { } playaUsuario
+            && request.FichaAnidacionId is not null
+            && await dominioDb.Fichas.AnyAsync(
+                f => f.Id == request.FichaAnidacionId && f.PlayaId != playaUsuario, cancellationToken))
+        {
+            return this.Prohibido(ControllerBaseExtensions.MensajeFueraDePlaya);
+        }
+
         var errores = await ValidarAsync(request, cancellationToken);
         if (errores.Count > 0)
         {
@@ -66,7 +86,13 @@ public class LimpiezasController(DominioDbContext dominioDb) : ControllerBase
         page = page < 1 ? 1 : page;
         pageSize = pageSize is < 1 or > 100 ? 20 : pageSize;
 
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
         var query = dominioDb.FichasLimpieza.AsQueryable();
+
+        if (usuario.PlayaRestringida is { } playaUsuario)
+        {
+            query = query.Where(f => f.PlayaId == playaUsuario);
+        }
 
         if (!string.IsNullOrWhiteSpace(numeroFicha))
         {
@@ -133,8 +159,20 @@ public class LimpiezasController(DominioDbContext dominioDb) : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<FichaLimpiezaDetalleResponse>> Detalle(int id, CancellationToken cancellationToken)
     {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
         var detalle = await CargarDetalleAsync(f => f.Id == id, cancellationToken);
-        return detalle is null ? NotFound() : Ok(detalle);
+        return detalle is null || !usuario.PuedeAccederAPlaya(detalle.PlayaId) ? NotFound() : Ok(detalle);
+    }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Policy = Politicas.EliminarFichas)]
+    public async Task<IActionResult> Eliminar(int id, CancellationToken cancellationToken)
+    {
+        var eliminadas = await dominioDb.FichasLimpieza
+            .Where(f => f.Id == id)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        return eliminadas == 0 ? NotFound() : NoContent();
     }
 
     private async Task<List<string>> ValidarAsync(FichaLimpiezaRequest request, CancellationToken cancellationToken)

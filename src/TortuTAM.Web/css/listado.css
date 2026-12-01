@@ -73,6 +73,8 @@ tbody tr:hover{background:var(--sand);}
 }
 .icon-btn:hover{color:var(--ocean-deep); background:var(--sand-dark);}
 .icon-btn svg{width:17px; height:17px;}
+.icon-btn.is-danger:hover{color:var(--coral);}
+.icon-btn:disabled{opacity:.5; cursor:not-allowed;}
 
 /* ---------- Estado vacio ---------- */
 .empty-state{

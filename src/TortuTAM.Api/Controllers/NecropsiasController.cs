@@ -8,13 +8,17 @@ using TortuTAM.Api.Contracts.Necropsias;
 using TortuTAM.Api.Data;
 using TortuTAM.Api.Models.Dominio;
 using TortuTAM.Api.Services;
+using TortuTAM.Api.Services.Autorizacion;
 
 namespace TortuTAM.Api.Controllers;
 
 [ApiController]
 [Route("api/necropsias")]
 [Authorize]
-public class NecropsiasController(DominioDbContext dominioDb) : ControllerBase
+[AccesoDatos]
+public class NecropsiasController(
+    DominioDbContext dominioDb,
+    IContextoUsuario contextoUsuario) : ControllerBase
 {
     private const string CondicionVivo = "vivo";
 
@@ -37,8 +41,10 @@ public class NecropsiasController(DominioDbContext dominioDb) : ControllerBase
     private static readonly string[] CerebroValido = ["sin_hallazgos", "trauma", "hemorragia", "exudado", "huevos_platija", "otro", "cbd"];
 
     [HttpPost]
+    [Authorize(Policy = Politicas.CrearNecropsia)]
     public async Task<ActionResult<NecropsiaDetalleResponse>> Crear(NecropsiaRequest request, CancellationToken cancellationToken)
     {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
         var errores = ValidarCampos(request);
 
         Varamiento? varamiento = null;
@@ -65,6 +71,11 @@ public class NecropsiasController(DominioDbContext dominioDb) : ControllerBase
         if (errores.Count > 0 || varamiento is null)
         {
             return BadRequest(new { errores });
+        }
+
+        if (!usuario.PuedeAccederAPlaya(varamiento.PlayaId))
+        {
+            return this.Prohibido(ControllerBaseExtensions.MensajeFueraDePlaya);
         }
 
         // El cliente offline reintenta el envío si perdió la respuesta; un 409 aquí le
@@ -102,7 +113,13 @@ public class NecropsiasController(DominioDbContext dominioDb) : ControllerBase
         page = page < 1 ? 1 : page;
         pageSize = pageSize is < 1 or > 100 ? 20 : pageSize;
 
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
         var query = dominioDb.Necropsias.AsQueryable();
+
+        if (usuario.PlayaRestringida is { } playaUsuario)
+        {
+            query = query.Where(n => n.Varamiento!.PlayaId == playaUsuario);
+        }
 
         var total = await query.CountAsync(cancellationToken);
 
@@ -129,13 +146,42 @@ public class NecropsiasController(DominioDbContext dominioDb) : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<NecropsiaDetalleResponse>> Detalle(int id, CancellationToken cancellationToken)
     {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
         var detalle = await CargarDetalleAsync(n => n.Id == id, cancellationToken);
-        return detalle is null ? NotFound() : Ok(detalle);
+        return detalle is null || !usuario.PuedeAccederAPlaya(detalle.PlayaId) ? NotFound() : Ok(detalle);
+    }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Policy = Politicas.EliminarFichas)]
+    public async Task<IActionResult> Eliminar(int id, CancellationToken cancellationToken)
+    {
+        var necropsia = await dominioDb.Necropsias
+            .AsTracking()
+            .FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
+        if (necropsia is null)
+        {
+            return NotFound();
+        }
+
+        var varamiento = await dominioDb.Varamientos
+            .AsTracking()
+            .FirstOrDefaultAsync(v => v.Id == necropsia.VaramientoId, cancellationToken);
+        if (varamiento is not null)
+        {
+            varamiento.NecropsiaCompletada = false;
+        }
+
+        dominioDb.Necropsias.Remove(necropsia);
+        await dominioDb.SaveChangesAsync(cancellationToken);
+
+        return NoContent();
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Politicas.EditarFichas)]
     public async Task<ActionResult<NecropsiaDetalleResponse>> Actualizar(int id, NecropsiaRequest request, CancellationToken cancellationToken)
     {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
         var necropsia = await dominioDb.Necropsias
             .AsTracking()
             .FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
@@ -143,6 +189,15 @@ public class NecropsiasController(DominioDbContext dominioDb) : ControllerBase
         if (necropsia is null)
         {
             return NotFound();
+        }
+
+        var playaVaramiento = await dominioDb.Varamientos
+            .Where(v => v.Id == necropsia.VaramientoId)
+            .Select(v => (int?)v.PlayaId)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (!usuario.PuedeEditarFicha(playaVaramiento))
+        {
+            return this.Prohibido(ControllerBaseExtensions.MensajeFueraDePlaya);
         }
 
         var errores = ValidarCampos(request);

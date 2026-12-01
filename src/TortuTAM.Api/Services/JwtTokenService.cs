@@ -22,8 +22,14 @@ public class JwtTokenService(IOptions<JwtOptions> jwtOptions) : IJwtTokenService
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new("nombre_completo", usuario.NombreCompleto),
             new("codigo", usuario.Codigo),
-            new("iniciales", usuario.Iniciales)
+            new("iniciales", usuario.Iniciales),
+            new("estado", usuario.Estado.ToString())
         };
+        if (usuario.PlayaId is not null)
+        {
+            claims.Add(new Claim("playa_id", usuario.PlayaId.Value.ToString()));
+        }
+
         claims.AddRange(roles.Select(rol => new Claim(ClaimTypes.Role, rol)));
 
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.SigningKey));

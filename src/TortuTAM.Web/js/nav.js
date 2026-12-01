@@ -1,8 +1,25 @@
 (function(){
-  var views = ['panel', 'nueva', 'limpieza', 'varamientos', 'necropsia', 'fichas', 'mapa'];
+  var permisos = (window.TortuTAM && window.TortuTAM.permisos) || null;
+
+  function vistaPermitida(name){
+    if(!permisos){ return true; }
+    if(name === 'panel'){ return permisos.puedeVerPanel(); }
+    if(name === 'necropsia'){ return permisos.puedeCrearNecropsia(); }
+    return true;
+  }
+
+  var views = ['panel', 'nueva', 'limpieza', 'varamientos', 'necropsia', 'fichas', 'mapa'].filter(vistaPermitida);
+  var vistaInicial = views.indexOf('panel') !== -1 ? 'panel' : 'nueva';
+
+  document.querySelectorAll('.nav-item, .view').forEach(function(el){
+    if(views.indexOf(el.dataset.view) === -1){
+      el.hidden = true;
+      el.classList.remove('is-active');
+    }
+  });
 
   function showView(name){
-    if(views.indexOf(name) === -1){ name = 'panel'; }
+    if(views.indexOf(name) === -1){ name = vistaInicial; }
 
     document.querySelectorAll('.view').forEach(function(section){
       section.classList.toggle('is-active', section.dataset.view === name);
@@ -41,7 +58,7 @@
   }
 
   var initial = (window.location.hash || '').replace('#', '');
-  showView(views.indexOf(initial) !== -1 ? initial : 'panel');
+  showView(views.indexOf(initial) !== -1 ? initial : vistaInicial);
 
   window.TortuTAM = window.TortuTAM || {};
   window.TortuTAM.showView = showView;

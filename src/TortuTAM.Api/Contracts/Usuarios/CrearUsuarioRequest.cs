@@ -21,4 +21,6 @@ public class CrearUsuarioRequest
 
     [Required]
     public required string Rol { get; set; }
+
+    public int? PlayaId { get; set; }
 }

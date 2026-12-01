@@ -116,7 +116,8 @@
     verBtn.addEventListener('click', function(){ abrirDetalle(v.id, verBtn); });
     acciones.appendChild(verBtn);
 
-    if(est.clase === 'is-pendiente' && T.necropsiaForm && T.necropsiaForm.iniciarCon){
+    var puedeNecropsia = !T.permisos || T.permisos.puedeCrearNecropsia();
+    if(puedeNecropsia && est.clase === 'is-pendiente' && T.necropsiaForm && T.necropsiaForm.iniciarCon){
       var necBtn = document.createElement('button');
       necBtn.type = 'button';
       necBtn.className = 'icon-btn';
@@ -126,6 +127,12 @@
       necBtn.addEventListener('click', function(){ T.necropsiaForm.iniciarCon(v.id); });
       acciones.appendChild(necBtn);
     }
+
+    var P = window.TortuTAM && window.TortuTAM.permisos;
+    var eliminarBtn = P && P.botonEliminar('el varamiento ' + descripcion, function(){
+      return api.eliminarVaramiento(v.id).then(function(){ cargar(); });
+    });
+    if(eliminarBtn){ acciones.appendChild(eliminarBtn); }
 
     tdAcc.appendChild(acciones);
     tr.appendChild(tdAcc);

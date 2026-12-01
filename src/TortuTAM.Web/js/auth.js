@@ -16,6 +16,8 @@
   var TOKEN_KEY = 'tortutam_token';
   var NOMBRE_KEY = 'tortutam_nombre_completo';
   var ROLES_KEY = 'tortutam_roles';
+  var PLAYA_KEY = 'tortutam_playa_id';
+  var ESTADO_KEY = 'tortutam_estado';
 
   var authScreen = document.getElementById('authScreen');
   var appShell = document.querySelector('.app');
@@ -53,6 +55,9 @@
     try{
       if(data.nombreCompleto){ localStorage.setItem(NOMBRE_KEY, data.nombreCompleto); }
       if(data.roles){ localStorage.setItem(ROLES_KEY, JSON.stringify(data.roles)); }
+      if(data.playaId !== null && data.playaId !== undefined){ localStorage.setItem(PLAYA_KEY, String(data.playaId)); }
+      else { localStorage.removeItem(PLAYA_KEY); }
+      if(data.estado !== null && data.estado !== undefined){ localStorage.setItem(ESTADO_KEY, String(data.estado)); }
     }catch(e){
       /* El token (lo minimo indispensable) ya quedo guardado; si estos
          datos secundarios fallan no se considera fallo de la sesion. */
@@ -107,6 +112,28 @@
   tabRegistro.addEventListener('click', function(){ cambiarTab('registro'); });
   if(goToRegistro){ goToRegistro.addEventListener('click', function(){ cambiarTab('registro'); }); }
   if(goToLogin){ goToLogin.addEventListener('click', function(){ cambiarTab('login'); }); }
+
+  /* ---------------- Playas del registro ---------------- */
+
+  var regPlaya = document.getElementById('reg_playa');
+  var playasCargadas = false;
+
+  function cargarPlayasRegistro(){
+    if(!regPlaya || playasCargadas || !api){ return; }
+    api.getPlayasPublicas().then(function(playas){
+      var opciones = '<option value="">Selecciona tu playa</option>';
+      (playas || []).forEach(function(p){
+        opciones += '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.nombre || p.codigo) + '</option>';
+      });
+      regPlaya.innerHTML = opciones;
+      playasCargadas = true;
+    }).catch(function(){
+      regPlaya.innerHTML = '<option value="">No se pudieron cargar las playas</option>';
+    });
+  }
+
+  tabRegistro.addEventListener('click', cargarPlayasRegistro);
+  if(goToRegistro){ goToRegistro.addEventListener('click', cargarPlayasRegistro); }
 
   /* ---------------- Mostrar / ocultar contraseña ---------------- */
 
@@ -243,6 +270,11 @@
       loginSubmitBtn.disabled = true;
 
       api.login(val('login_email'), val('login_password')).then(function(data){
+        if(data && (data.estado === 'Pendiente' || data.estado === 0)){
+          loginSubmitBtn.disabled = false;
+          setStatus(loginStatus, 'Cuenta en revisión', 'warning');
+          return;
+        }
         if(!guardarSesion(data)){
           loginSubmitBtn.disabled = false;
           setStatus(loginStatus, 'No se pudo guardar la sesión en este navegador (almacenamiento bloqueado o modo privado). Habilita el almacenamiento local e intenta de nuevo.', 'error');
@@ -252,8 +284,13 @@
         location.reload();
       }).catch(function(err){
         loginSubmitBtn.disabled = false;
-        if(err && err.status === 401){
-          setStatus(loginStatus, (err.data && err.data.mensaje) || 'Correo o contraseña incorrectos.', 'error');
+        var mensajeApi = (err && err.data && err.data.mensaje) || '';
+        if(err && err.status === 401 && /revisi[oó]n/i.test(mensajeApi)){
+          setStatus(loginStatus, 'Cuenta en revisión', 'warning');
+        } else if(err && err.status === 401){
+          setStatus(loginStatus, mensajeApi || 'Correo o contraseña incorrectos.', 'error');
+        } else if(err && err.status === 403){
+          setStatus(loginStatus, 'Tu cuenta no tiene una playa asignada. Pide a tu coordinador o jefe que te asigne una para poder entrar.', 'error');
         } else if(esFallaDeRed(err)){
           setStatus(loginStatus, 'No hay conexion con el servidor. Verifica tu conexion e intenta de nuevo.', 'error');
         } else {
@@ -270,7 +307,7 @@
   var registroSubmitBtn = document.getElementById('registroSubmitBtn');
 
   function validarRegistro(){
-    clearFieldErrors(['reg_nombre', 'reg_apellido', 'reg_email', 'reg_password']);
+    clearFieldErrors(['reg_nombre', 'reg_apellido', 'reg_email', 'reg_playa', 'reg_password']);
     var ok = true;
 
     if(!val('reg_nombre')){
@@ -288,6 +325,11 @@
       ok = false;
     } else if(!EMAIL_RE.test(email)){
       showFieldError('reg_email', 'Ingresa un correo valido.');
+      ok = false;
+    }
+
+    if(!val('reg_playa')){
+      showFieldError('reg_playa', 'Selecciona tu playa.');
       ok = false;
     }
 
@@ -318,20 +360,20 @@
         nombre: val('reg_nombre'),
         apellido: val('reg_apellido'),
         email: val('reg_email'),
+        playaId: Number(val('reg_playa')),
         password: val('reg_password')
       };
 
       setStatus(registroStatus, 'Creando cuenta...', 'loading');
       registroSubmitBtn.disabled = true;
 
-      api.registrar(payload).then(function(data){
-        if(!guardarSesion(data)){
-          registroSubmitBtn.disabled = false;
-          setStatus(registroStatus, 'No se pudo guardar la sesión en este navegador (almacenamiento bloqueado o modo privado). Habilita el almacenamiento local e intenta de nuevo.', 'error');
-          return;
-        }
+      api.registrar(payload).then(function(){
+        registroSubmitBtn.disabled = false;
         clearStatus(registroStatus);
-        location.reload();
+        registroForm.reset();
+        actualizarRequisitos();
+        cambiarTab('login');
+        setStatus(loginStatus, 'Su cuenta se encuentra en revisión', 'success');
       }).catch(function(err){
         registroSubmitBtn.disabled = false;
 

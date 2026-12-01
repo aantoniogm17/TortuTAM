@@ -216,6 +216,12 @@
     verBtn.addEventListener('click', function(){ abrirDrawer(l.id, verBtn); });
     contenedorAcciones.appendChild(verBtn);
 
+    var P = window.TortuTAM && window.TortuTAM.permisos;
+    var eliminarBtn = P && P.botonEliminar('la limpieza de la ficha ' + (l.numeroFicha || ''), function(){
+      return api.eliminarLimpieza(l.id).then(function(){ cargarLimpiezas(); });
+    });
+    if(eliminarBtn){ contenedorAcciones.appendChild(eliminarBtn); }
+
     tdAcciones.appendChild(contenedorAcciones);
     tr.appendChild(tdAcciones);
 
@@ -369,7 +375,7 @@
       + kv('Nido', detalle.nido)
       + kv('Especie', nombreEspecie(detalle.especieCodigo))
       + kv('Uso de nido', nombreUsoNido(detalle.usoNidoCodigo))
-      + kv('Formulo', detalle.formulo)
+      + kv('Formuló', detalle.formulo)
       + kv('Fecha 1a. emergencia', formatFecha(detalle.fechaPrimeraEmergencia))
       + kv('Fecha de limpieza', formatFecha(detalle.fechaLimpieza))
       + '</div></div>';

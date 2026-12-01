@@ -3,7 +3,6 @@ namespace TortuTAM.Api.Contracts.Varamientos;
 // Mismo cuerpo para POST y PUT. Fecha, número del día y coordenadas son
 // anulables solo para poder reportar su ausencia como error de validación.
 public record VaramientoRequest(
-    string ObservadorNombre,
     int? PlayaId,
     decimal? Latitud,
     decimal? Longitud,

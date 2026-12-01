@@ -388,7 +388,6 @@
       fechaLimpieza: val('l_fecha_limpieza'),
       especieCodigo: val('l_especie') || null,
       usoNidoCodigo: numOrNull(val('l_uso_nido')),
-      formulo: val('l_formulo') || null,
       latitud: numOrNull(val('l_lat')),
       longitud: numOrNull(val('l_lng')),
       hormigas: val('l_hormigas') || null,
