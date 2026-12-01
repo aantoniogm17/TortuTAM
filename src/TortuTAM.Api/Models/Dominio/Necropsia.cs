@@ -90,6 +90,8 @@ public class Necropsia
 
     public string? ResumenHallazgos { get; set; }
 
+    public string? IdempotencyKey { get; set; }
+
     public DateTime CreadoEn { get; set; }
 
     public DateTime ActualizadoEn { get; set; }

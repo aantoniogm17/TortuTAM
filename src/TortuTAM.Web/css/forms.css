@@ -299,6 +299,15 @@ fieldset.cond-item{
   border:0;
 }
 
+.field .foto-file-input{width:1px; padding:0; border:0;}
+
+/* ---------- Foto de la ficha fisica (evidencia) ---------- */
+.evidencia-field .photo-picker{margin-bottom:0;}
+.evidencia-acciones{display:flex; gap:10px; flex-wrap:wrap;}
+.evidencia-acciones .btn{min-height:var(--touch-target-min);}
+.evidencia-field.has-error .photo-empty{border-color:var(--coral); color:var(--coral);}
+.evidencia-enlace{display:block;}
+
 /* ---------- Estado de envio ---------- */
 .status-banner{
   display:none;
@@ -337,6 +346,7 @@ fieldset.cond-item{
   .cond-grid{grid-template-columns:1fr 1fr;}
   .form-actions{justify-content:stretch;}
   .form-actions .btn{flex:1;}
+  .evidencia-acciones .btn{flex:1 1 100%;}
   .subview-tabs{flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch;}
   .subview-tabs .btn{flex-shrink:0;}
 }

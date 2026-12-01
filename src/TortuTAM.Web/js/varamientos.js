@@ -303,7 +303,9 @@
 
     html += bloque('Comentarios adicionales', '<p class="detail-text">' + esc(d.comentarios || 'Sin comentarios.') + '</p>');
 
-    var fotos = d.fotos || [];
+    html += U.bloqueEvidencia();
+
+    var fotos = (d.fotos || []).filter(function(f){ return !f.esEvidencia; });
     html += bloque('Fotos', fotos.length
       ? '<div class="photo-picker" id="varamientoDrawerFotos">' + fotos.map(function(f, i){
           return '<div class="photo-item"><img alt="Foto ' + (i + 1) + ' del varamiento" data-foto-id="' + esc(f.id) + '"></div>';
@@ -335,6 +337,7 @@
     api.obtenerVaramiento(id).then(function(d){
       drawer.mostrar('Varamiento ' + U.formatNumeroDia(d.numeroTortugaDia) + ' del ' + U.formatFecha(d.fechaVaramiento), construirDetalle(d));
       cargarMiniaturas(d.id || id);
+      U.cargarEvidencia(api, 'varamientos', d.id || id);
     }).catch(function(err){
       drawer.error('Varamiento', 'No se pudo cargar el registro: ' + U.mensajeError(err));
     });

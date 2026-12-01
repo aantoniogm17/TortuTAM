@@ -110,6 +110,27 @@
     return partes.length ? ('?' + partes.join('&')) : '';
   }
 
+  // Sube una foto a /{ruta}/{id}/fotos (campo multipart "archivos"). Con
+  // evidencia = true se agrega ?evidencia=true.
+  function subirArchivoFoto(ruta, id, file, evidencia){
+    var formData = new FormData();
+    formData.append('archivos', file);
+    return request('/' + ruta + '/' + id + '/fotos' + (evidencia ? '?evidencia=true' : ''), { method:'POST', body: formData });
+  }
+
+  function descargarArchivoFoto(ruta, id, fotoId){
+    return fetch(API_BASE + '/' + ruta + '/' + id + '/fotos/' + fotoId + '/archivo', {
+      headers: buildHeaders()
+    }).then(function(response){
+      if(!response.ok){
+        var error = new Error('No se pudo descargar la foto (' + response.status + ').');
+        error.status = response.status;
+        throw error;
+      }
+      return response.blob();
+    });
+  }
+
   window.TortuTAM = window.TortuTAM || {};
   window.TortuTAM.api = {
     // Unicos endpoints publicos: no requieren Authorization. buildHeaders
@@ -148,14 +169,42 @@
       return request('/fichas/' + id, { method:'PUT', body: payload });
     },
 
-    subirFoto: function(fichaId, file){
-      var formData = new FormData();
-      formData.append('archivos', file);
-      return request('/fichas/' + fichaId + '/fotos', { method:'POST', body: formData });
+    // evidencia = true marca la foto como foto de la ficha fisica
+    // (POST .../fotos?evidencia=true).
+    subirFoto: function(fichaId, file, evidencia){
+      return subirArchivoFoto('fichas', fichaId, file, evidencia);
     },
 
-    crearLimpieza: function(payload){
-      return request('/limpiezas', { method:'POST', body: payload });
+    // Metodos genericos por recurso ('fichas' | 'limpiezas' | 'varamientos' |
+    // 'necropsias'); los usa la cola offline y el detalle de evidencia.
+    subirFotoRegistro: function(ruta, id, file, evidencia){
+      return subirArchivoFoto(ruta, id, file, evidencia);
+    },
+
+    listarFotos: function(ruta, id){
+      return request('/' + ruta + '/' + id + '/fotos');
+    },
+
+    obtenerArchivoFoto: function(ruta, id, fotoId){
+      return descargarArchivoFoto(ruta, id, fotoId);
+    },
+
+    listarFotosFicha: function(id){ return request('/fichas/' + id + '/fotos'); },
+    listarFotosLimpieza: function(id){ return request('/limpiezas/' + id + '/fotos'); },
+    listarFotosVaramiento: function(id){ return request('/varamientos/' + id + '/fotos'); },
+    listarFotosNecropsia: function(id){ return request('/necropsias/' + id + '/fotos'); },
+
+    subirFotoLimpieza: function(limpiezaId, file, evidencia){
+      return subirArchivoFoto('limpiezas', limpiezaId, file, evidencia);
+    },
+
+    subirFotoNecropsia: function(necropsiaId, file, evidencia){
+      return subirArchivoFoto('necropsias', necropsiaId, file, evidencia);
+    },
+
+    // headers es opcional, igual que en crearFicha (Idempotency-Key).
+    crearLimpieza: function(payload, headers){
+      return request('/limpiezas', { method:'POST', body: payload, headers: headers });
     },
 
     listarLimpiezas: function(filtros){
@@ -182,11 +231,9 @@
 
     // Acepta un File o un arreglo de File; cada foto se manda en su propio
     // POST multipart (campo "archivos", el nombre del parámetro en la API), igual que las fotos de fichas.
-    subirFotosVaramiento: function(varamientoId, fotos){
+    subirFotosVaramiento: function(varamientoId, fotos, evidencia){
       function subirUna(file){
-        var formData = new FormData();
-        formData.append('archivos', file);
-        return request('/varamientos/' + varamientoId + '/fotos', { method:'POST', body: formData });
+        return subirArchivoFoto('varamientos', varamientoId, file, evidencia);
       }
       if(Array.isArray(fotos)){ return Promise.all(fotos.map(subirUna)); }
       return subirUna(fotos);
@@ -196,20 +243,11 @@
     // como Blob, para mostrarlo con URL.createObjectURL (un <img src> directo
     // no manda el header Authorization).
     obtenerArchivoFotoVaramiento: function(varamientoId, fotoId){
-      return fetch(API_BASE + '/varamientos/' + varamientoId + '/fotos/' + fotoId + '/archivo', {
-        headers: buildHeaders()
-      }).then(function(response){
-        if(!response.ok){
-          var error = new Error('No se pudo descargar la foto (' + response.status + ').');
-          error.status = response.status;
-          throw error;
-        }
-        return response.blob();
-      });
+      return descargarArchivoFoto('varamientos', varamientoId, fotoId);
     },
 
-    crearNecropsia: function(payload){
-      return request('/necropsias', { method:'POST', body: payload });
+    crearNecropsia: function(payload, headers){
+      return request('/necropsias', { method:'POST', body: payload, headers: headers });
     },
 
     listarNecropsias: function(filtros){

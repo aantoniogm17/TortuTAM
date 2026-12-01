@@ -16,9 +16,13 @@
   de conexion, la limpieza se encola en IndexedDB y se muestra un aviso de
   "guardado, pendiente de sincronizar" en vez del banner de error; los
   errores reales del servidor (datos invalidos, etc.) siguen mostrando el
-  banner de error como antes. POST /api/limpiezas no soporta Idempotency-Key
-  todavia, asi que la cola se apoya en que numero_ficha es unico: un 409 al
-  reintentar significa que ya se habia sincronizado antes.
+  banner de error como antes. La cola reenvia el mismo Idempotency-Key en
+  cada reintento y, ademas, un 409 significa que numero_ficha ya se habia
+  sincronizado antes.
+
+  La foto de la ficha fisica (evidencia, issue #82) es obligatoria: se
+  sube despues de crear la limpieza con POST /api/limpiezas/{id}/fotos?evidencia=true,
+  o viaja en la cola offline en el campo "evidencias".
 */
 (function(){
   var form = document.getElementById('limpiezaForm');
@@ -341,6 +345,11 @@
     });
   }
 
+  /* ---------------- Foto de la ficha fisica (evidencia) ---------------- */
+
+  var U = window.TortuTAM && window.TortuTAM.formUtils;
+  var evidencia = U.crearSelectorEvidencia('l_evidencia', function(){ clearFieldError('l_evidencia'); });
+
   /* ---------------- Validacion ---------------- */
 
   var camposConError = {};
@@ -377,6 +386,7 @@
     if(!val('l_fecha_limpieza')){ errores.push({ id: 'l_fecha_limpieza', mensaje: 'Ingresa la fecha de limpieza.' }); }
     if(!val('l_lat')){ errores.push({ id: 'l_lat', mensaje: 'La latitud es obligatoria.' }); }
     if(!val('l_lng')){ errores.push({ id: 'l_lng', mensaje: 'La longitud es obligatoria.' }); }
+    if(!evidencia.cantidad()){ errores.push({ id: 'l_evidencia', mensaje: U.mensajeEvidenciaObligatoria }); }
     return errores;
   }
 
@@ -446,6 +456,7 @@
     resetChips();
     resetConteoManualFlags();
     clearAllFieldErrors();
+    evidencia.limpiar();
     setGeoStatus(TEXTO_GEO_DEFECTO);
   }
 
@@ -481,19 +492,29 @@
     setStatus('Guardando limpieza...', 'loading');
     toggleSubmitting(true);
 
-    api.crearLimpieza(payload).then(function(){
-      toggleSubmitting(false);
-      setStatus('Limpieza de la ficha ' + payload.numeroFicha + ' guardada correctamente.', 'success');
-      resetForm();
-      if(window.TortuTAM && window.TortuTAM.limpiezas && window.TortuTAM.limpiezas.refrescar){
-        window.TortuTAM.limpiezas.refrescar();
-      }
+    var archivosEvidencia = evidencia.obtener();
+
+    api.crearLimpieza(payload).then(function(limpieza){
+      var descripcion = 'Limpieza ' + payload.numeroFicha;
+      return U.subirEvidencias('limpiezas', 'limpieza', limpieza && limpieza.id, descripcion, archivosEvidencia).then(function(resultado){
+        toggleSubmitting(false);
+        var aviso = U.avisoEvidenciaFallida(resultado);
+        if(aviso){
+          setStatus('Limpieza de la ficha ' + payload.numeroFicha + ' guardada.' + aviso, 'warning');
+        }else{
+          setStatus('Limpieza de la ficha ' + payload.numeroFicha + ' guardada correctamente.', 'success');
+        }
+        resetForm();
+        if(window.TortuTAM && window.TortuTAM.limpiezas && window.TortuTAM.limpiezas.refrescar){
+          window.TortuTAM.limpiezas.refrescar();
+        }
+      });
     }).catch(function(err){
       toggleSubmitting(false);
 
       var syncQueue = window.TortuTAM && window.TortuTAM.syncQueue;
       if(esFallaDeRed(err) && syncQueue){
-        syncQueue.encolar('limpieza', payload, []).then(function(){
+        syncQueue.encolar('limpieza', payload, [], archivosEvidencia).then(function(){
           setStatus('Sin conexion: la limpieza de la ficha ' + payload.numeroFicha + ' se guardo en este dispositivo y se sincronizara automaticamente cuando haya señal.', 'warning');
           resetForm();
         }).catch(function(){

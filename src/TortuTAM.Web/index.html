@@ -552,6 +552,22 @@
           </div>
         </div>
 
+        <div class="form-section" id="f_evidenciaSeccion">
+          <h3>Foto de la ficha física (obligatoria)</h3>
+          <p class="hint">Fotografía la ficha de papel llenada en campo. Si tiene dos páginas, agrega una imagen por página (hasta 4 imágenes).</p>
+          <div class="field evidencia-field" id="f_evidencia">
+            <div class="photo-picker" id="f_evidenciaPreview"></div>
+            <div class="evidencia-acciones">
+              <button type="button" class="btn" id="f_evidenciaCamaraBtn">Tomar foto</button>
+              <button type="button" class="btn ghost" id="f_evidenciaGaleriaBtn">Cargar desde galería</button>
+            </div>
+            <input type="file" id="f_evidenciaCamara" accept="image/*" capture="environment" class="foto-file-input" tabindex="-1" aria-hidden="true">
+            <input type="file" id="f_evidenciaGaleria" accept="image/*" multiple class="foto-file-input" tabindex="-1" aria-hidden="true">
+            <span class="hint" id="f_evidenciaContador" aria-live="polite"></span>
+            <span class="field-error" id="err_f_evidencia"></span>
+          </div>
+        </div>
+
         <div class="form-section">
           <h3>Fotos</h3>
           <p class="hint">Toma fotos con la camara del celular o elige varias desde la galeria.</p>
@@ -819,6 +835,22 @@
             <div class="field">
               <label for="l_otros_detalle">Detalle / observaciones</label>
               <textarea id="l_otros_detalle" name="l_otros_detalle" placeholder="Notas de campo..."></textarea>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Foto de la ficha física (obligatoria)</h3>
+            <p class="hint">Fotografía la ficha de papel llenada en campo. Si tiene dos páginas, agrega una imagen por página (hasta 4 imágenes).</p>
+            <div class="field evidencia-field" id="l_evidencia">
+              <div class="photo-picker" id="l_evidenciaPreview"></div>
+              <div class="evidencia-acciones">
+                <button type="button" class="btn" id="l_evidenciaCamaraBtn">Tomar foto</button>
+                <button type="button" class="btn ghost" id="l_evidenciaGaleriaBtn">Cargar desde galería</button>
+              </div>
+              <input type="file" id="l_evidenciaCamara" accept="image/*" capture="environment" class="foto-file-input" tabindex="-1" aria-hidden="true">
+              <input type="file" id="l_evidenciaGaleria" accept="image/*" multiple class="foto-file-input" tabindex="-1" aria-hidden="true">
+              <span class="hint" id="l_evidenciaContador" aria-live="polite"></span>
+              <span class="field-error" id="err_l_evidencia"></span>
             </div>
           </div>
 
@@ -1147,6 +1179,22 @@
           </div>
 
           <div class="form-section">
+            <h3>Foto de la ficha física (obligatoria)</h3>
+            <p class="hint">Fotografía la ficha de papel llenada en campo. Si tiene dos páginas, agrega una imagen por página (hasta 4 imágenes).</p>
+            <div class="field evidencia-field" id="v_evidencia">
+              <div class="photo-picker" id="v_evidenciaPreview"></div>
+              <div class="evidencia-acciones">
+                <button type="button" class="btn" id="v_evidenciaCamaraBtn">Tomar foto</button>
+                <button type="button" class="btn ghost" id="v_evidenciaGaleriaBtn">Cargar desde galería</button>
+              </div>
+              <input type="file" id="v_evidenciaCamara" accept="image/*" capture="environment" class="foto-file-input" tabindex="-1" aria-hidden="true">
+              <input type="file" id="v_evidenciaGaleria" accept="image/*" multiple class="foto-file-input" tabindex="-1" aria-hidden="true">
+              <span class="hint" id="v_evidenciaContador" aria-live="polite"></span>
+              <span class="field-error" id="err_v_evidencia"></span>
+            </div>
+          </div>
+
+          <div class="form-section">
             <h3>Fotos</h3>
             <p class="hint">Toma fotos con la cámara del celular o elige varias desde la galería.</p>
             <div class="photo-picker" id="v_fotoPreview"></div>
@@ -1444,6 +1492,22 @@
               <label for="n_resumen">Notas adicionales / comentarios</label>
               <textarea id="n_resumen" name="n_resumen" class="textarea-largo" aria-describedby="n_resumenHint"></textarea>
               <span class="hint" id="n_resumenHint">Resume tus hallazgos: incluye información sobre cualquier herida, anormalidades mayores obvias, condición nutricional y la exploración de los contenidos digestivos. Por ejemplo: 1. No hay aparentes anormalidades; 2. Abundante grasa; 3. Concha de jaiba en estómago e intestinos.</span>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Foto de la ficha física (obligatoria)</h3>
+            <p class="hint">Fotografía la ficha de papel llenada en campo. Si tiene dos páginas, agrega una imagen por página (hasta 4 imágenes).</p>
+            <div class="field evidencia-field" id="n_evidencia">
+              <div class="photo-picker" id="n_evidenciaPreview"></div>
+              <div class="evidencia-acciones">
+                <button type="button" class="btn" id="n_evidenciaCamaraBtn">Tomar foto</button>
+                <button type="button" class="btn ghost" id="n_evidenciaGaleriaBtn">Cargar desde galería</button>
+              </div>
+              <input type="file" id="n_evidenciaCamara" accept="image/*" capture="environment" class="foto-file-input" tabindex="-1" aria-hidden="true">
+              <input type="file" id="n_evidenciaGaleria" accept="image/*" multiple class="foto-file-input" tabindex="-1" aria-hidden="true">
+              <span class="hint" id="n_evidenciaContador" aria-live="polite"></span>
+              <span class="field-error" id="err_n_evidencia"></span>
             </div>
           </div>
 

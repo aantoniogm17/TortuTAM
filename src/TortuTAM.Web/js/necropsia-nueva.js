@@ -38,6 +38,8 @@
 
   var TEXTO_HINT = 'Solo aparecen los varamientos sin necropsia y con condición distinta de Vivo.';
 
+  var evidencia = U.crearSelectorEvidencia('n_evidencia', function(){ validador.limpiar('n_evidencia'); });
+
   U.iniciarChipSets(form, C);
   U.iniciarSiNo(form);
   U.conectarFormulario(form);
@@ -137,6 +139,9 @@
     if(!val('n_varamiento')){
       errores.push({ id: 'n_varamiento', mensaje: 'Selecciona el varamiento al que se anexa esta necropsia.' });
     }
+    if(!evidencia.cantidad()){
+      errores.push({ id: 'n_evidencia', mensaje: U.mensajeEvidenciaObligatoria });
+    }
     return errores;
   }
 
@@ -221,6 +226,7 @@
     form.reset();
     select.value = seleccionado;
     U.resetSiNo(form);
+    evidencia.limpiar();
     validador.limpiarTodo();
     document.getElementById('n_fecha').value = U.hoyIso();
     U.actualizarCondicionales(form);
@@ -265,22 +271,30 @@
 
     var payload = buildPayload();
     var descripcion = textoSeleccionado();
+    var archivosEvidencia = evidencia.obtener();
     banner.mostrar('Guardando necropsia...', 'loading');
     submitBtn.disabled = true;
 
-    api.crearNecropsia(payload).then(function(){
-      submitBtn.disabled = false;
-      banner.mostrar('Necropsia del varamiento ' + descripcion + ' guardada correctamente.', 'success');
-      resetForm();
-      select.value = '';
-      cargarVaramientos();
-      notificarGuardado();
+    api.crearNecropsia(payload).then(function(necropsia){
+      return U.subirEvidencias('necropsias', 'necropsia', necropsia && necropsia.id, 'Necropsia del varamiento ' + payload.varamientoId, archivosEvidencia).then(function(resultado){
+        submitBtn.disabled = false;
+        var aviso = U.avisoEvidenciaFallida(resultado);
+        if(aviso){
+          banner.mostrar('Necropsia del varamiento ' + descripcion + ' guardada.' + aviso, 'warning');
+        }else{
+          banner.mostrar('Necropsia del varamiento ' + descripcion + ' guardada correctamente.', 'success');
+        }
+        resetForm();
+        select.value = '';
+        cargarVaramientos();
+        notificarGuardado();
+      });
     }).catch(function(err){
       submitBtn.disabled = false;
 
       var syncQueue = T.syncQueue;
       if(U.esFallaDeRed(err) && syncQueue){
-        syncQueue.encolar('necropsia', payload, []).then(function(){
+        syncQueue.encolar('necropsia', payload, [], archivosEvidencia).then(function(){
           idsEnCola[payload.varamientoId] = true;
           var opcion = select.querySelector('option[value="' + payload.varamientoId + '"]');
           if(opcion){ opcion.parentNode.removeChild(opcion); }

@@ -8,5 +8,7 @@ public class VaramientoFoto
 
     public required string RutaRelativa { get; set; }
 
+    public bool EsEvidencia { get; set; }
+
     public DateTime CreadoEn { get; set; }
 }
