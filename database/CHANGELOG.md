@@ -36,3 +36,4 @@
 | 0030 | 2026-10-27 | Trigger de `actualizado_en` en `necropsias`. |
 | 0031 | 2026-12-01 | Nuevo esquema de roles: agrega `PlayaId` y `Estado` a `identity_usuarios`, renombra el rol `UsuarioNormal` a `Tecnico`, crea los roles `Veterinario`, `Coordinador` y `Jefe`, y crea `solicitudes_traslado`. |
 | 0032 | 2026-12-01 | Agrega el estado `EnTraslado` (3) a `identity_usuarios` e índices de pendientes en `solicitudes_traslado` (uno único por usuario). |
+| 0033 | 2026-12-01 | Agrega `es_evidencia` a `ficha_fotos` y `varamiento_fotos`; crea `limpieza_fotos` y `necropsia_fotos` (evidencia de la ficha física, issue #82); agrega `idempotency_key` (índice único filtrado) a `fichas_limpieza` y `necropsias`. |
