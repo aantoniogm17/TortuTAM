@@ -11,8 +11,11 @@
       id: number (autoincrement),
       tipo: 'ficha' | 'limpieza' | 'varamiento' | 'necropsia',
       payload: object,          // mismo body que se le manda a la API
-      fotos: File[],            // solo 'ficha' y 'varamiento'; [] en los demas
-      idempotencyKey: string|null,  // solo 'ficha' y 'varamiento'; ver comentario abajo
+      fotos: File[],            // fotos generales; [] si no hay
+      evidencias: File[],       // fotos de la ficha fisica (evidencia); los registros
+                                // encolados antes del issue #82 no traen este campo
+      idempotencyKey: string|null,  // registros nuevos de los 4 tipos; null en los
+                                // limpieza/necropsia encolados antes del issue #82
       numeroFicha: string,      // descripcion para mostrar/depurar, no se usa para logica
                                 // fichaIdServidor guarda tambien el id del varamiento creado
       estado: 'pendiente' | 'fotos_pendientes' | 'atencion',
@@ -26,17 +29,21 @@
   Estados:
     - pendiente: todavia no se logro enviar el POST principal (ficha o limpieza).
     - fotos_pendientes: la ficha ya se creo en el servidor (fichaIdServidor
-      quedo lleno) pero aun faltan fotos por subir con POST /api/fichas/{id}/fotos.
+      quedo lleno) pero aun faltan fotos por subir con
+      POST /api/{tipo}/{id}/fotos. Primero se suben las evidencias
+      (?evidencia=true) y despues las fotos generales.
     - atencion: el servidor respondio un error 4xx distinto de 409 (datos
       invalidos). No se reintenta solo: alguien debe revisar el registro.
 
-  Idempotencia: POST /api/fichas acepta un header opcional Idempotency-Key.
+  Idempotencia: POST /api/fichas, /limpiezas, /varamientos y /necropsias
+  aceptan un header opcional Idempotency-Key (el registro que no trae
+  llave, por haberse encolado antes, se reenvia sin el header).
   Se genera una vez al encolar y se reenvia igual en cada reintento, para
   que un mismo registro no se duplique si el POST tuvo exito en el servidor
   pero la respuesta no llego al cliente (p. ej. se perdio la señal justo
-  despues de guardar). POST /api/limpiezas no tiene ese header todavia (fuera
-  de alcance de este issue); para limpiezas se confia en que numero_ficha es
-  unico y una respuesta 409 se trata como "ya se habia sincronizado antes".
+  despues de guardar). Ademas, en limpiezas y necropsias una respuesta 409 se
+  trata como "ya se habia sincronizado antes" (numero_ficha y varamiento_id
+  son unicos).
 
   Este modulo no toca el DOM: dispara el evento 'tortutam:cola-cambio' en
   window con el conteo actualizado ({pendientes, atencion, total}) despues
@@ -158,10 +165,17 @@
 
   var TIPOS_VALIDOS = ['ficha', 'limpieza', 'varamiento', 'necropsia'];
 
-  // Tipos cuyo POST acepta Idempotency-Key y que pueden llevar fotos
-  // adjuntas que se suben despues de crear el registro.
-  function usaIdempotenciaYFotos(tipo){
-    return tipo === 'ficha' || tipo === 'varamiento';
+  // Los 4 tipos aceptan Idempotency-Key y pueden llevar fotos y evidencias
+  // que se suben despues de crear el registro.
+  var RUTAS_API = {
+    ficha: 'fichas',
+    limpieza: 'limpiezas',
+    varamiento: 'varamientos',
+    necropsia: 'necropsias'
+  };
+
+  function copiarArchivos(lista){
+    return (lista && lista.length) ? Array.prototype.slice.call(lista) : [];
   }
 
   function descripcionRegistro(tipo, payload){
@@ -175,20 +189,48 @@
     return payload.numeroFicha || '';
   }
 
-  function encolar(tipo, payload, fotos){
+  function encolar(tipo, payload, fotos, evidencias){
     if(TIPOS_VALIDOS.indexOf(tipo) === -1){
       return Promise.reject(new Error('Tipo de registro no reconocido: ' + tipo));
     }
     var ahora = new Date().toISOString();
-    var conFotos = usaIdempotenciaYFotos(tipo);
     var registro = {
       tipo: tipo,
       payload: payload,
-      fotos: (conFotos && fotos && fotos.length) ? fotos.slice() : [],
-      idempotencyKey: conFotos ? generarIdempotencyKey() : null,
+      fotos: copiarArchivos(fotos),
+      evidencias: copiarArchivos(evidencias),
+      idempotencyKey: generarIdempotencyKey(),
       numeroFicha: descripcionRegistro(tipo, payload),
       estado: 'pendiente',
       fichaIdServidor: null,
+      intentos: 0,
+      mensajeError: null,
+      creadoEn: ahora,
+      actualizadoEn: ahora
+    };
+    return agregarRegistro(registro).then(function(id){
+      registro.id = id;
+      return notificarCambio().then(function(){ return registro; });
+    });
+  }
+
+  // Registro ya creado en el servidor cuyas imagenes no se pudieron subir
+  // (p. ej. se fue la señal justo despues de guardar): entra directo en
+  // 'fotos_pendientes' para que se reintente la subida sin volver a crearlo.
+  function encolarFotosPendientes(tipo, idServidor, descripcion, fotos, evidencias){
+    if(TIPOS_VALIDOS.indexOf(tipo) === -1 || !idServidor){
+      return Promise.reject(new Error('No se puede encolar la subida de fotos.'));
+    }
+    var ahora = new Date().toISOString();
+    var registro = {
+      tipo: tipo,
+      payload: {},
+      fotos: copiarArchivos(fotos),
+      evidencias: copiarArchivos(evidencias),
+      idempotencyKey: null,
+      numeroFicha: descripcion || '',
+      estado: 'fotos_pendientes',
+      fichaIdServidor: idServidor,
       intentos: 0,
       mensajeError: null,
       creadoEn: ahora,
@@ -207,12 +249,13 @@
   }
 
   function manejarErrorEnvio(registro, err){
-    if(err && err.status === 409 && registro.tipo === 'varamiento'){
-      // En varamientos el reenvio duplicado ya lo resuelve Idempotency-Key;
-      // un 409 significa que otro registro ya ocupa la misma fecha,
-      // campamento y numero de tortuga del dia: requiere revision manual.
+    if(err && err.status === 409 && (registro.tipo === 'varamiento' || registro.idempotencyKey)){
+      // Con Idempotency-Key el reenvio duplicado ya lo resuelve el servidor
+      // (responde 200 con la ficha ya creada). Un 409 significa entonces que
+      // otro registro ya ocupa el mismo numero o la misma clave unica: requiere
+      // revision manual y no se descarta, para no perder la evidencia encolada.
       registro.estado = 'atencion';
-      registro.mensajeError = err.message || 'ya existe un varamiento con la misma fecha, campamento y número del día.';
+      registro.mensajeError = err.message || 'ya existe un registro con los mismos datos únicos (número de ficha o varamiento).';
       return guardarRegistro(registro).then(function(){ return 'atencion'; });
     }
     if(err && err.status === 409){
@@ -234,25 +277,36 @@
     return guardarRegistro(registro).then(function(){ return 'pendiente'; });
   }
 
-  function subirFotosPendientes(registro){
-    if(!registro.fotos.length){
-      return eliminarRegistro(registro.id).then(function(){ return 'sincronizado'; });
-    }
-    var restantes = [];
-    var subir = registro.tipo === 'varamiento'
-      ? function(id, foto){ return api.subirFotosVaramiento(id, foto); }
-      : function(id, foto){ return api.subirFoto(id, foto); };
-    var tareas = registro.fotos.map(function(foto){
-      return subir(registro.fichaIdServidor, foto).then(function(){
+  // Sube una lista de archivos y devuelve los que fallaron.
+  function subirLista(registro, archivos, evidencia){
+    var ruta = RUTAS_API[registro.tipo];
+    var fallidos = [];
+    var tareas = archivos.map(function(archivo){
+      return api.subirFotoRegistro(ruta, registro.fichaIdServidor, archivo, evidencia).then(function(){
         return true;
       }).catch(function(){
-        restantes.push(foto);
+        fallidos.push(archivo);
         return false;
       });
     });
-    return Promise.all(tareas).then(function(){
-      registro.fotos = restantes;
-      if(!restantes.length){
+    return Promise.all(tareas).then(function(){ return fallidos; });
+  }
+
+  // Registros anteriores al issue #82 no traen "evidencias".
+  function archivosPendientes(registro){
+    return (registro.evidencias ? registro.evidencias.length : 0) + (registro.fotos ? registro.fotos.length : 0);
+  }
+
+  function subirFotosPendientes(registro){
+    if(!archivosPendientes(registro)){
+      return eliminarRegistro(registro.id).then(function(){ return 'sincronizado'; });
+    }
+    return subirLista(registro, registro.evidencias || [], true).then(function(evidenciasFallidas){
+      registro.evidencias = evidenciasFallidas;
+      return subirLista(registro, registro.fotos || [], false);
+    }).then(function(fotosFallidas){
+      registro.fotos = fotosFallidas;
+      if(!archivosPendientes(registro)){
         return eliminarRegistro(registro.id).then(function(){ return 'sincronizado'; });
       }
       return guardarRegistro(registro).then(function(){ return 'fotos_pendientes'; });
@@ -261,28 +315,21 @@
 
   function sincronizarConFotos(registro){
     registro.intentos += 1;
-    var crear = registro.tipo === 'varamiento' ? api.crearVaramiento : api.crearFicha;
-    return crear(registro.payload, { 'Idempotency-Key': registro.idempotencyKey }).then(function(ficha){
+    var crear = {
+      ficha: api.crearFicha,
+      limpieza: api.crearLimpieza,
+      varamiento: api.crearVaramiento,
+      necropsia: api.crearNecropsia
+    }[registro.tipo];
+    var encabezados = registro.idempotencyKey ? { 'Idempotency-Key': registro.idempotencyKey } : undefined;
+    return crear(registro.payload, encabezados).then(function(ficha){
       var fichaId = ficha && ficha.id;
-      if(registro.fotos.length && fichaId){
+      if(archivosPendientes(registro) && fichaId){
         registro.fichaIdServidor = fichaId;
         registro.estado = 'fotos_pendientes';
         registro.mensajeError = null;
         return guardarRegistro(registro).then(function(){ return subirFotosPendientes(registro); });
       }
-      return eliminarRegistro(registro.id).then(function(){ return 'sincronizado'; });
-    }).catch(function(err){
-      return manejarErrorEnvio(registro, err);
-    });
-  }
-
-  // Limpieza y necropsia no llevan Idempotency-Key: un 409 al reintentar
-  // significa que ya se habia sincronizado (numero_ficha unico en limpiezas,
-  // varamiento_id unico en necropsias).
-  function sincronizarSinFotos(registro){
-    registro.intentos += 1;
-    var crear = registro.tipo === 'necropsia' ? api.crearNecropsia : api.crearLimpieza;
-    return crear(registro.payload).then(function(){
       return eliminarRegistro(registro.id).then(function(){ return 'sincronizado'; });
     }).catch(function(err){
       return manejarErrorEnvio(registro, err);
@@ -303,7 +350,7 @@
     limpiarCamposObsoletos(registro);
     if(registro.estado === 'atencion'){ return Promise.resolve('atencion'); }
     if(registro.estado === 'fotos_pendientes'){ return subirFotosPendientes(registro); }
-    return usaIdempotenciaYFotos(registro.tipo) ? sincronizarConFotos(registro) : sincronizarSinFotos(registro);
+    return sincronizarConFotos(registro);
   }
 
   function intentarSincronizar(){
@@ -327,6 +374,7 @@
   window.TortuTAM = window.TortuTAM || {};
   window.TortuTAM.syncQueue = {
     encolar: encolar,
+    encolarFotosPendientes: encolarFotosPendientes,
     listarPendientes: listarPendientes,
     contarPendientes: contarPendientes,
     intentarSincronizar: intentarSincronizar

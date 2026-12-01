@@ -37,6 +37,10 @@
     };
   }
 
+  function formUtils(){
+    return window.TortuTAM && window.TortuTAM.formUtils;
+  }
+
   function val(id){
     var el = document.getElementById(id);
     return el ? el.value.trim() : '';
@@ -436,6 +440,8 @@
 
     html += '<div class="detail-block"><h4>Observaciones</h4><p class="detail-text">' + escapeHtml(detalle.observaciones || 'Sin observaciones.') + '</p></div>';
 
+    if(formUtils()){ html += formUtils().bloqueEvidencia(); }
+
     html += '<p class="hint detail-meta">Creado: ' + escapeHtml(formatFechaHora(detalle.creadoEn))
       + (detalle.actualizadoEn ? ' · Actualizado: ' + escapeHtml(formatFechaHora(detalle.actualizadoEn)) : '')
       + '</p>';
@@ -454,6 +460,7 @@
     if(editarBtn){
       editarBtn.addEventListener('click', function(){ mostrarEdicion(detalle); });
     }
+    if(formUtils()){ formUtils().cargarEvidencia(api, 'fichas', detalle.id); }
     enfocarDrawer();
   }
 

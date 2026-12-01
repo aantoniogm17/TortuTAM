@@ -243,6 +243,12 @@
     });
   }
 
+  /* ---------------- Foto de la ficha fisica (evidencia) ---------------- */
+
+  var U = window.TortuTAM && window.TortuTAM.formUtils;
+  var evidenciaSeccion = document.getElementById('f_evidenciaSeccion');
+  var evidencia = U.crearSelectorEvidencia('f_evidencia', function(){ clearFieldError('f_evidencia'); });
+
   /* ---------------- Validacion ---------------- */
 
   var camposConError = {};
@@ -287,6 +293,10 @@
     if(tienePit()){
       if(!val('f_lat')){ errores.push({ id: 'f_lat', mensaje: 'La latitud es obligatoria cuando se captura un PIT.' }); }
       if(!val('f_lng')){ errores.push({ id: 'f_lng', mensaje: 'La longitud es obligatoria cuando se captura un PIT.' }); }
+    }
+
+    if(modo !== 'editar' && !evidencia.cantidad()){
+      errores.push({ id: 'f_evidencia', mensaje: U.mensajeEvidenciaObligatoria });
     }
 
     return errores;
@@ -422,6 +432,7 @@
     posInput.value = '';
     fotos = [];
     renderFotos();
+    evidencia.limpiar();
     clearAllFieldErrors();
   }
 
@@ -490,6 +501,7 @@
     opcionesEdicion = null;
     submitBtn.textContent = 'Guardar ficha';
     resetBtn.textContent = 'Limpiar';
+    if(evidenciaSeccion){ evidenciaSeccion.hidden = false; }
     formHomeParent.insertBefore(form, formHomeSiguiente);
     clearStatus();
   }
@@ -506,6 +518,7 @@
     fichaEditandoId = detalle.id;
     opcionesEdicion = opciones;
     populateForm(detalle);
+    if(evidenciaSeccion){ evidenciaSeccion.hidden = true; }
     if(opciones.contenedor){
       opciones.contenedor.appendChild(form);
     }
@@ -556,24 +569,31 @@
 
     promesaGuardado.then(function(ficha){
       var idParaFotos = esEdicion ? idEnEdicion : (ficha && ficha.id);
-      return subirFotosSiHay({ id: idParaFotos }).then(function(resultadoFotos){
-        toggleSubmitting(false);
-        if(resultadoFotos.fallidas > 0){
-          setStatus((esEdicion ? 'Ficha actualizada' : 'Ficha ' + payload.numeroFicha + ' guardada') + ', pero ' + resultadoFotos.fallidas + ' foto(s) no se pudieron subir. Intenta agregarlas de nuevo mas adelante.', 'warning');
-        }else{
-          setStatus(esEdicion ? 'Ficha actualizada correctamente.' : 'Ficha ' + payload.numeroFicha + ' guardada correctamente.', 'success');
-          if(!esEdicion){ resetForm(); }
-        }
-        if(esEdicion && callbackGuardado){
-          callbackGuardado({ id: idEnEdicion, numeroFicha: payload.numeroFicha });
-        }
+      var evidenciasAEnviar = esEdicion ? [] : evidencia.obtener();
+      return U.subirEvidencias('fichas', 'ficha', idParaFotos, 'Ficha ' + payload.numeroFicha, evidenciasAEnviar).then(function(resultadoEvidencia){
+        return subirFotosSiHay({ id: idParaFotos }).then(function(resultadoFotos){
+          toggleSubmitting(false);
+          var avisoEvidencia = U.avisoEvidenciaFallida(resultadoEvidencia);
+          if(resultadoFotos.fallidas > 0){
+            setStatus((esEdicion ? 'Ficha actualizada' : 'Ficha ' + payload.numeroFicha + ' guardada') + ', pero ' + resultadoFotos.fallidas + ' foto(s) no se pudieron subir. Intenta agregarlas de nuevo mas adelante.' + avisoEvidencia, 'warning');
+          }else if(avisoEvidencia){
+            setStatus('Ficha ' + payload.numeroFicha + ' guardada.' + avisoEvidencia, 'warning');
+            if(!esEdicion){ resetForm(); }
+          }else{
+            setStatus(esEdicion ? 'Ficha actualizada correctamente.' : 'Ficha ' + payload.numeroFicha + ' guardada correctamente.', 'success');
+            if(!esEdicion){ resetForm(); }
+          }
+          if(esEdicion && callbackGuardado){
+            callbackGuardado({ id: idEnEdicion, numeroFicha: payload.numeroFicha });
+          }
+        });
       });
     }).catch(function(err){
       toggleSubmitting(false);
 
       var syncQueue = window.TortuTAM && window.TortuTAM.syncQueue;
       if(!esEdicion && esFallaDeRed(err) && syncQueue){
-        syncQueue.encolar('ficha', payload, fotos).then(function(){
+        syncQueue.encolar('ficha', payload, fotos, evidencia.obtener()).then(function(){
           setStatus('Sin conexion: la ficha ' + payload.numeroFicha + ' se guardo en este dispositivo y se sincronizara automaticamente cuando haya señal.', 'warning');
           resetForm();
         }).catch(function(){

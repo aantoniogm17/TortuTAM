@@ -181,6 +181,7 @@
   });
 
   var fotos = U.crearSelectorFotos(document.getElementById('v_fotos'), document.getElementById('v_fotoPreview'));
+  var evidencia = U.crearSelectorEvidencia('v_evidencia', function(){ validador.limpiar('v_evidencia'); });
 
   /* ---------------- Validacion ---------------- */
 
@@ -218,6 +219,7 @@
       validarNoNegativo('v_cola_m1', errores);
       validarNoNegativo('v_cola_m2', errores);
     }
+    if(!evidencia.cantidad()){ errores.push({ id: 'v_evidencia', mensaje: U.mensajeEvidenciaObligatoria }); }
     return errores;
   }
 
@@ -340,6 +342,7 @@
     U.resetSiNo(form);
     reiniciarEtiquetas();
     fotos.limpiar();
+    evidencia.limpiar();
     validador.limpiarTodo();
     gps.reiniciar();
     document.getElementById('v_fecha').value = U.hoyIso();
@@ -400,27 +403,35 @@
 
     var payload = buildPayload();
     var listaFotos = fotos.obtener();
+    var listaEvidencia = evidencia.obtener();
     banner.mostrar('Guardando varamiento...', 'loading');
     submitBtn.disabled = true;
 
     api.crearVaramiento(payload).then(function(varamiento){
-      return subirFotos(varamiento && varamiento.id, listaFotos).then(function(fallidas){
-        submitBtn.disabled = false;
-        var aviso = payload.condicionCodigo !== 'vivo' ? ' Si se realizó necropsia, regístrala en el menú Necropsia.' : '';
-        if(fallidas > 0){
-          banner.mostrar(describir(payload) + ' se guardó, pero ' + fallidas + ' foto(s) no se pudieron subir.' + aviso, 'warning');
-        }else{
-          banner.mostrar(describir(payload) + ' se guardó correctamente.' + aviso, 'success');
-        }
-        resetForm(true);
-        notificarGuardado();
+      var varamientoId = varamiento && varamiento.id;
+      var descripcionCola = 'Varamiento ' + payload.fechaVaramiento + ' #' + payload.numeroTortugaDia;
+      return U.subirEvidencias('varamientos', 'varamiento', varamientoId, descripcionCola, listaEvidencia).then(function(resultadoEvidencia){
+        return subirFotos(varamientoId, listaFotos).then(function(fallidas){
+          submitBtn.disabled = false;
+          var aviso = payload.condicionCodigo !== 'vivo' ? ' Si se realizó necropsia, regístrala en el menú Necropsia.' : '';
+          var avisoEvidencia = U.avisoEvidenciaFallida(resultadoEvidencia);
+          if(fallidas > 0){
+            banner.mostrar(describir(payload) + ' se guardó, pero ' + fallidas + ' foto(s) no se pudieron subir.' + avisoEvidencia + aviso, 'warning');
+          }else if(avisoEvidencia){
+            banner.mostrar(describir(payload) + ' se guardó.' + avisoEvidencia + aviso, 'warning');
+          }else{
+            banner.mostrar(describir(payload) + ' se guardó correctamente.' + aviso, 'success');
+          }
+          resetForm(true);
+          notificarGuardado();
+        });
       });
     }).catch(function(err){
       submitBtn.disabled = false;
 
       var syncQueue = T.syncQueue;
       if(U.esFallaDeRed(err) && syncQueue){
-        syncQueue.encolar('varamiento', payload, listaFotos).then(function(){
+        syncQueue.encolar('varamiento', payload, listaFotos, listaEvidencia).then(function(){
           banner.mostrar('Sin conexión: ' + describir(payload).charAt(0).toLowerCase() + describir(payload).slice(1) + ' se guardó en este dispositivo y se sincronizará automáticamente cuando haya señal.', 'warning');
           resetForm(true);
         }).catch(function(){

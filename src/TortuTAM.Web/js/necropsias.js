@@ -238,6 +238,7 @@
       d.cerebroComentarios);
 
     html += '<div class="detail-block"><h4>Resumen de hallazgos</h4><p class="detail-text">' + esc(d.resumenHallazgos || 'Sin resumen.') + '</p></div>';
+    html += U.bloqueEvidencia();
     html += '<p class="hint detail-meta">Creado: ' + esc(U.formatFechaHora(d.creadoEn)) + '</p>';
     return html;
   }
@@ -247,6 +248,7 @@
     if(!api){ drawer.error('Necropsia', 'No se pudo conectar con la API.'); return; }
     api.obtenerNecropsia(id).then(function(d){
       drawer.mostrar('Necropsia del varamiento ' + U.formatNumeroDia(d.numeroTortugaDia), construirDetalle(d));
+      U.cargarEvidencia(api, 'necropsias', d.id || id);
     }).catch(function(err){
       drawer.error('Necropsia', 'No se pudo cargar el registro: ' + U.mensajeError(err));
     });

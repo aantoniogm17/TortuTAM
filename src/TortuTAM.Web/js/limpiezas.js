@@ -398,14 +398,21 @@
 
     html += '<div class="detail-block"><h4>Detalle / observaciones</h4><p class="detail-text">' + escapeHtml(detalle.otrosDetalle || 'Sin observaciones.') + '</p></div>';
 
+    if(formUtils()){ html += formUtils().bloqueEvidencia(); }
+
     html += '<p class="hint detail-meta">Creado: ' + escapeHtml(formatFechaHora(detalle.creadoEn)) + '</p>';
 
     return html;
   }
 
-  function mostrarDetalle(detalle){
+  function formUtils(){
+    return window.TortuTAM && window.TortuTAM.formUtils;
+  }
+
+  function mostrarDetalle(detalle, id){
     drawerTitle.textContent = 'Limpieza de la ficha ' + (detalle.numeroFicha || '');
     drawerBody.innerHTML = construirDetalle(detalle);
+    if(formUtils()){ formUtils().cargarEvidencia(api, 'limpiezas', detalle.id || id); }
     enfocarDrawer();
   }
 
@@ -465,7 +472,7 @@
     }
 
     api.obtenerLimpieza(id).then(function(detalle){
-      mostrarDetalle(detalle);
+      mostrarDetalle(detalle, id);
     }).catch(function(err){
       drawerTitle.textContent = 'Limpieza';
       drawerBody.innerHTML = construirEstadoError('No se pudo cargar el registro: ' + mensajeError(err));

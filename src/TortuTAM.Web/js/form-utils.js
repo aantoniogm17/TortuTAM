@@ -398,6 +398,192 @@
     };
   }
 
+  /* ---------------- Foto de la ficha fisica (evidencia) ---------------- */
+
+  var MAX_EVIDENCIAS = 4;
+
+  // Selector de evidencia de las fichas nuevas. Los elementos se resuelven
+  // por prefijo: <p>Preview, <p>CamaraBtn, <p>GaleriaBtn, <p>Camara,
+  // <p>Galeria y <p>Contador. alCambiar se llama al agregar o quitar fotos.
+  function crearSelectorEvidencia(prefijo, alCambiar){
+    var preview = document.getElementById(prefijo + 'Preview');
+    var camaraBtn = document.getElementById(prefijo + 'CamaraBtn');
+    var galeriaBtn = document.getElementById(prefijo + 'GaleriaBtn');
+    var camaraInput = document.getElementById(prefijo + 'Camara');
+    var galeriaInput = document.getElementById(prefijo + 'Galeria');
+    var contador = document.getElementById(prefijo + 'Contador');
+    var archivos = [];
+    var urls = [];
+
+    function liberar(){
+      urls.forEach(function(url){ URL.revokeObjectURL(url); });
+      urls = [];
+    }
+
+    function textoContador(aviso){
+      var base = archivos.length + ' de ' + MAX_EVIDENCIAS + ' imágenes.';
+      if(aviso){ return base + ' ' + aviso; }
+      return base + (archivos.length >= MAX_EVIDENCIAS ? ' Ya no caben más; quita una para agregar otra.' : '');
+    }
+
+    function render(aviso){
+      liberar();
+      if(preview){
+        preview.innerHTML = '';
+        if(!archivos.length){
+          var vacio = document.createElement('p');
+          vacio.className = 'photo-empty';
+          vacio.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Aún no hay foto de la ficha física.</span>';
+          preview.appendChild(vacio);
+        }
+        archivos.forEach(function(file, index){
+          var url = URL.createObjectURL(file);
+          urls.push(url);
+          var item = document.createElement('div');
+          item.className = 'photo-item';
+          var img = document.createElement('img');
+          img.src = url;
+          img.alt = 'Vista previa de la ficha física, imagen ' + (index + 1);
+          item.appendChild(img);
+          var quitar = document.createElement('button');
+          quitar.type = 'button';
+          quitar.className = 'btn ghost';
+          quitar.textContent = 'Quitar';
+          quitar.setAttribute('aria-label', 'Quitar imagen ' + (index + 1) + ' de la ficha física');
+          quitar.addEventListener('click', function(){
+            archivos.splice(index, 1);
+            render();
+            if(alCambiar){ alCambiar(); }
+          });
+          item.appendChild(quitar);
+          preview.appendChild(item);
+        });
+      }
+      if(contador){ contador.textContent = textoContador(aviso); }
+      var lleno = archivos.length >= MAX_EVIDENCIAS;
+      if(camaraBtn){ camaraBtn.disabled = lleno; }
+      if(galeriaBtn){ galeriaBtn.disabled = lleno; }
+    }
+
+    function agregar(input){
+      var descartadas = 0;
+      Array.prototype.forEach.call(input.files || [], function(file){
+        if(file.type && file.type.indexOf('image/') !== 0){ descartadas += 1; return; }
+        if(archivos.length >= MAX_EVIDENCIAS){ descartadas += 1; return; }
+        archivos.push(file);
+      });
+      input.value = '';
+      render(descartadas ? (descartadas + ' archivo(s) no se agregaron: solo se admiten imágenes y hasta ' + MAX_EVIDENCIAS + '.') : '');
+      if(alCambiar){ alCambiar(); }
+    }
+
+    if(camaraBtn && camaraInput){ camaraBtn.addEventListener('click', function(){ camaraInput.click(); }); }
+    if(galeriaBtn && galeriaInput){ galeriaBtn.addEventListener('click', function(){ galeriaInput.click(); }); }
+    if(camaraInput){ camaraInput.addEventListener('change', function(){ agregar(camaraInput); }); }
+    if(galeriaInput){ galeriaInput.addEventListener('change', function(){ agregar(galeriaInput); }); }
+
+    render();
+
+    return {
+      obtener: function(){ return archivos.slice(); },
+      cantidad: function(){ return archivos.length; },
+      limpiar: function(){ archivos = []; render(); }
+    };
+  }
+
+  // Sube la evidencia de un registro recien creado en linea. Las imagenes
+  // que fallen se pasan a la cola offline (estado 'fotos_pendientes') para
+  // reintentarlas solas. Resuelve { fallidas, reencoladas }.
+  function subirEvidencias(ruta, tipoCola, id, descripcion, archivos){
+    var T = window.TortuTAM || {};
+    var api = T.api;
+    if(!archivos || !archivos.length){ return Promise.resolve({ fallidas: 0, reencoladas: false }); }
+    var fallidos = [];
+    var tareas = archivos.map(function(file){
+      if(!id || !api){ fallidos.push(file); return Promise.resolve(); }
+      return api.subirFotoRegistro(ruta, id, file, true).catch(function(){ fallidos.push(file); });
+    });
+    return Promise.all(tareas).then(function(){
+      if(!fallidos.length){ return { fallidas: 0, reencoladas: false }; }
+      if(id && T.syncQueue && T.syncQueue.encolarFotosPendientes){
+        return T.syncQueue.encolarFotosPendientes(tipoCola, id, descripcion, [], fallidos).then(function(){
+          return { fallidas: fallidos.length, reencoladas: true };
+        }).catch(function(){
+          return { fallidas: fallidos.length, reencoladas: false };
+        });
+      }
+      return { fallidas: fallidos.length, reencoladas: false };
+    });
+  }
+
+  function avisoEvidenciaFallida(resultado){
+    if(!resultado || !resultado.fallidas){ return ''; }
+    if(resultado.reencoladas){
+      return ' ' + resultado.fallidas + ' imagen(es) de la ficha física quedaron pendientes y se subirán automáticamente cuando haya señal.';
+    }
+    return ' ATENCIÓN: ' + resultado.fallidas + ' imagen(es) de la ficha física no se pudieron subir ni guardar para después; conserva la ficha de papel y avisa al administrador.';
+  }
+
+  var MENSAJE_EVIDENCIA_OBLIGATORIA = 'Agrega al menos una foto de la ficha física.';
+
+  var urlsEvidenciaDetalle = [];
+
+  function bloqueEvidencia(){
+    return '<div class="detail-block"><h4>Evidencia de la ficha física</h4>'
+      + '<div id="evidenciaDetalleCuerpo"><p class="hint">Cargando evidencia...</p></div></div>';
+  }
+
+  // Rellena el bloque creado con bloqueEvidencia() usando
+  // GET /api/{ruta}/{id}/fotos (solo esEvidencia) y descargando cada archivo
+  // con el token de sesion. ruta: 'fichas' | 'limpiezas' | 'varamientos' | 'necropsias'.
+  // Devuelve una promesa con la lista completa de fotos (o [] si fallo).
+  function cargarEvidencia(api, ruta, id){
+    var cuerpo = document.getElementById('evidenciaDetalleCuerpo');
+    if(!cuerpo){ return Promise.resolve([]); }
+    urlsEvidenciaDetalle.forEach(function(url){ URL.revokeObjectURL(url); });
+    urlsEvidenciaDetalle = [];
+
+    function mensaje(texto){
+      if(!document.body.contains(cuerpo)){ return; }
+      cuerpo.className = '';
+      cuerpo.innerHTML = '<p class="hint">' + escapeHtml(texto) + '</p>';
+    }
+
+    if(!api || !api.listarFotos){
+      mensaje('No se pudo cargar la evidencia.');
+      return Promise.resolve([]);
+    }
+
+    return api.listarFotos(ruta, id).then(function(fotos){
+      fotos = fotos || [];
+      var evidencias = fotos.filter(function(f){ return f && f.esEvidencia; });
+      if(!document.body.contains(cuerpo)){ return fotos; }
+      if(!evidencias.length){
+        mensaje('Sin evidencia registrada.');
+        return fotos;
+      }
+      cuerpo.className = 'photo-picker';
+      cuerpo.innerHTML = evidencias.map(function(f, i){
+        return '<div class="photo-item"><a class="evidencia-enlace" target="_blank" rel="noopener" aria-label="Abrir imagen ' + (i + 1) + ' de la ficha física">'
+          + '<img alt="Ficha física, imagen ' + (i + 1) + '" data-foto-id="' + escapeHtml(f.id) + '"></a></div>';
+      }).join('');
+      Array.prototype.forEach.call(cuerpo.querySelectorAll('img[data-foto-id]'), function(img){
+        api.obtenerArchivoFoto(ruta, id, img.dataset.fotoId).then(function(blob){
+          var url = URL.createObjectURL(blob);
+          urlsEvidenciaDetalle.push(url);
+          img.src = url;
+          img.parentNode.href = url;
+        }).catch(function(){
+          img.alt = 'No se pudo cargar la imagen';
+        });
+      });
+      return fotos;
+    }).catch(function(err){
+      mensaje('No se pudo cargar la evidencia: ' + mensajeError(err));
+      return [];
+    });
+  }
+
   /* ---------------- Panel de detalle (drawer) ---------------- */
 
   function crearDrawer(ids){
@@ -539,6 +725,12 @@
     etiquetaEspecie: etiquetaEspecie,
     conectarGps: conectarGps,
     crearSelectorFotos: crearSelectorFotos,
+    crearSelectorEvidencia: crearSelectorEvidencia,
+    mensajeEvidenciaObligatoria: MENSAJE_EVIDENCIA_OBLIGATORIA,
+    subirEvidencias: subirEvidencias,
+    avisoEvidenciaFallida: avisoEvidenciaFallida,
+    bloqueEvidencia: bloqueEvidencia,
+    cargarEvidencia: cargarEvidencia,
     crearDrawer: crearDrawer,
     kv: kv,
     textoSiNo: textoSiNo,
