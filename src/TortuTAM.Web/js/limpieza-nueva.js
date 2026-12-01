@@ -335,6 +335,8 @@
         locateBtn.disabled = false;
         latInput.value = pos.coords.latitude.toFixed(6);
         lngInput.value = pos.coords.longitude.toFixed(6);
+        latInput.dispatchEvent(new Event('input'));
+        lngInput.dispatchEvent(new Event('input'));
         clearFieldError('l_lat');
         clearFieldError('l_lng');
         setGeoStatus('Ubicacion capturada (precision aprox. ' + Math.round(pos.coords.accuracy) + ' m).', 'ok');
@@ -348,7 +350,13 @@
   /* ---------------- Foto de la ficha fisica (evidencia) ---------------- */
 
   var U = window.TortuTAM && window.TortuTAM.formUtils;
-  var evidencia = U.crearSelectorEvidencia('l_evidencia', function(){ clearFieldError('l_evidencia'); });
+  var coordFoto = U.conectarCoordenadasFoto({
+    lat: latInput,
+    lng: lngInput,
+    ancla: geoStatus,
+    validador: { limpiar: clearFieldError }
+  });
+  var evidencia = U.crearSelectorEvidencia('l_evidencia', function(){ clearFieldError('l_evidencia'); }, coordFoto.procesar);
 
   /* ---------------- Validacion ---------------- */
 

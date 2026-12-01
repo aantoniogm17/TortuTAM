@@ -320,6 +320,8 @@
           boton.disabled = false;
           opciones.lat.value = pos.coords.latitude.toFixed(6);
           opciones.lng.value = pos.coords.longitude.toFixed(6);
+          opciones.lat.dispatchEvent(new Event('input'));
+          opciones.lng.dispatchEvent(new Event('input'));
           if(opciones.validador){
             opciones.validador.limpiar(opciones.lat.id);
             opciones.validador.limpiar(opciones.lng.id);
@@ -337,9 +339,102 @@
     };
   }
 
+  /* ---------------- Coordenadas propuestas desde la foto (EXIF) ---------------- */
+
+  var TEXTO_COORD_FOTO = 'Coordenadas tomadas de la fotografía. Verifica que la foto se haya tomado en el sitio.';
+  var TEXTO_FOTO_SIN_UBICACION = 'La foto no trae ubicación; usa el GPS del dispositivo o captura manual.';
+
+  // Propone latitud/longitud a partir de la ubicacion EXIF de las fotos
+  // adjuntadas (js/exif-gps.js). Nunca sobrescribe coordenadas existentes sin
+  // confirmacion y nunca bloquea. opciones: lat, lng (inputs), ancla (elemento
+  // tras el cual se inserta la nota), validador (opcional, con limpiar(id)).
+  function conectarCoordenadasFoto(opciones){
+    var lat = opciones.lat;
+    var lng = opciones.lng;
+    var ancla = opciones.ancla;
+    var validador = opciones.validador;
+    var nota = null;
+    var origenFoto = false;
+
+    function quitarNota(){
+      if(nota && nota.parentNode){ nota.parentNode.removeChild(nota); }
+      nota = null;
+      origenFoto = false;
+    }
+
+    function limpiarErrores(){
+      if(validador){ validador.limpiar(lat.id); validador.limpiar(lng.id); }
+    }
+
+    function mostrarNota(texto, accion){
+      quitarNota();
+      if(!ancla || !ancla.parentNode){ return; }
+      nota = document.createElement('p');
+      nota.className = 'geo-status foto-origen';
+      nota.setAttribute('role', 'status');
+      var span = document.createElement('span');
+      span.textContent = texto;
+      nota.appendChild(span);
+      if(accion){
+        var boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'btn ghost';
+        boton.textContent = accion.texto;
+        boton.addEventListener('click', accion.alClick);
+        nota.appendChild(boton);
+      }
+      ancla.parentNode.insertBefore(nota, ancla.nextSibling);
+    }
+
+    function aplicar(coords){
+      lat.value = coords.lat.toFixed(6);
+      lng.value = coords.lng.toFixed(6);
+      limpiarErrores();
+      mostrarNota(TEXTO_COORD_FOTO, { texto: 'Quitar', alClick: function(){
+        lat.value = '';
+        lng.value = '';
+        quitarNota();
+        lat.focus();
+      } });
+      origenFoto = true;
+    }
+
+    function procesar(archivos){
+      var lector = window.TortuTAM && window.TortuTAM.exifGps;
+      if(!lector || !archivos || !archivos.length){ return Promise.resolve(); }
+      var lista = Array.prototype.slice.call(archivos);
+      return Promise.all(lista.map(function(f){ return lector.leer(f); })).then(function(resultados){
+        if(origenFoto){ return; }
+        var coords = null;
+        for(var i = 0; i < resultados.length; i++){
+          if(resultados[i]){ coords = resultados[i]; break; }
+        }
+        if(!coords){
+          if(!String(lat.value).trim() || !String(lng.value).trim()){
+            mostrarNota(TEXTO_FOTO_SIN_UBICACION);
+          }
+          return;
+        }
+        if(!String(lat.value).trim() && !String(lng.value).trim()){
+          aplicar(coords);
+          return;
+        }
+        mostrarNota('La foto trae ubicación, pero ya hay coordenadas capturadas.', { texto: 'Usar las de la foto', alClick: function(){
+          if(window.confirm('Las coordenadas actuales se reemplazarán por las de la foto. ¿Continuar?')){ aplicar(coords); }
+        } });
+      }).catch(function(){});
+    }
+
+    lat.addEventListener('input', quitarNota);
+    lng.addEventListener('input', quitarNota);
+    if(lat.form){ lat.form.addEventListener('reset', quitarNota); }
+
+    return { procesar: procesar, reiniciar: quitarNota };
+  }
+
   /* ---------------- Fotos adjuntas ---------------- */
 
-  function crearSelectorFotos(input, preview){
+  function crearSelectorFotos(input, preview, alAgregar){
     var fotos = [];
     var urls = [];
 
@@ -384,9 +479,11 @@
 
     if(input){
       input.addEventListener('change', function(){
-        Array.prototype.forEach.call(input.files, function(file){ fotos.push(file); });
+        var nuevas = Array.prototype.slice.call(input.files);
+        nuevas.forEach(function(file){ fotos.push(file); });
         input.value = '';
         render();
+        if(alAgregar){ alAgregar(nuevas); }
       });
     }
 
@@ -405,7 +502,7 @@
   // Selector de evidencia de las fichas nuevas. Los elementos se resuelven
   // por prefijo: <p>Preview, <p>CamaraBtn, <p>GaleriaBtn, <p>Camara,
   // <p>Galeria y <p>Contador. alCambiar se llama al agregar o quitar fotos.
-  function crearSelectorEvidencia(prefijo, alCambiar){
+  function crearSelectorEvidencia(prefijo, alCambiar, alAgregar){
     var preview = document.getElementById(prefijo + 'Preview');
     var camaraBtn = document.getElementById(prefijo + 'CamaraBtn');
     var galeriaBtn = document.getElementById(prefijo + 'GaleriaBtn');
@@ -467,14 +564,17 @@
 
     function agregar(input){
       var descartadas = 0;
+      var agregadas = [];
       Array.prototype.forEach.call(input.files || [], function(file){
         if(file.type && file.type.indexOf('image/') !== 0){ descartadas += 1; return; }
         if(archivos.length >= MAX_EVIDENCIAS){ descartadas += 1; return; }
         archivos.push(file);
+        agregadas.push(file);
       });
       input.value = '';
       render(descartadas ? (descartadas + ' archivo(s) no se agregaron: solo se admiten imágenes y hasta ' + MAX_EVIDENCIAS + '.') : '');
       if(alCambiar){ alCambiar(); }
+      if(alAgregar && agregadas.length){ alAgregar(agregadas); }
     }
 
     if(camaraBtn && camaraInput){ camaraBtn.addEventListener('click', function(){ camaraInput.click(); }); }
@@ -724,6 +824,7 @@
     llenarSelect: llenarSelect,
     etiquetaEspecie: etiquetaEspecie,
     conectarGps: conectarGps,
+    conectarCoordenadasFoto: conectarCoordenadasFoto,
     crearSelectorFotos: crearSelectorFotos,
     crearSelectorEvidencia: crearSelectorEvidencia,
     mensajeEvidenciaObligatoria: MENSAJE_EVIDENCIA_OBLIGATORIA,

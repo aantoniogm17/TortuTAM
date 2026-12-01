@@ -180,8 +180,14 @@
     textoInicial: TEXTO_GEO
   });
 
-  var fotos = U.crearSelectorFotos(document.getElementById('v_fotos'), document.getElementById('v_fotoPreview'));
-  var evidencia = U.crearSelectorEvidencia('v_evidencia', function(){ validador.limpiar('v_evidencia'); });
+  var coordFoto = U.conectarCoordenadasFoto({
+    lat: document.getElementById('v_lat'),
+    lng: document.getElementById('v_lng'),
+    ancla: document.getElementById('v_geoStatus'),
+    validador: validador
+  });
+  var fotos = U.crearSelectorFotos(document.getElementById('v_fotos'), document.getElementById('v_fotoPreview'), coordFoto.procesar);
+  var evidencia = U.crearSelectorEvidencia('v_evidencia', function(){ validador.limpiar('v_evidencia'); }, coordFoto.procesar);
 
   /* ---------------- Validacion ---------------- */
 
