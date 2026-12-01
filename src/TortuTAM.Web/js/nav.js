@@ -5,10 +5,11 @@
     if(!permisos){ return true; }
     if(name === 'panel'){ return permisos.puedeVerPanel(); }
     if(name === 'necropsia'){ return permisos.puedeCrearNecropsia(); }
+    if(name === 'altas'){ return permisos.puedeGestionarAltas(); }
     return true;
   }
 
-  var views = ['panel', 'nueva', 'limpieza', 'varamientos', 'necropsia', 'fichas', 'mapa'].filter(vistaPermitida);
+  var views = ['panel', 'nueva', 'limpieza', 'varamientos', 'necropsia', 'fichas', 'mapa', 'altas'].filter(vistaPermitida);
   var vistaInicial = views.indexOf('panel') !== -1 ? 'panel' : 'nueva';
 
   document.querySelectorAll('.nav-item, .view').forEach(function(el){
