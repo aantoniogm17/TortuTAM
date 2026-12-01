@@ -193,7 +193,6 @@
 
   function validar(){
     var errores = [];
-    if(!val('v_observador')){ errores.push({ id: 'v_observador', mensaje: 'Ingresa el nombre del observador.' }); }
     if(!val('v_fecha')){ errores.push({ id: 'v_fecha', mensaje: 'Ingresa la fecha de varamiento.' }); }
 
     var numero = val('v_numero_dia');
@@ -270,7 +269,6 @@
     var cola = U.leerRadio(form, 'v_cola');
 
     return {
-      observadorNombre: val('v_observador'),
       playaId: numOrNull(val('v_playa')),
       latitud: numOrNull(val('v_lat')),
       longitud: numOrNull(val('v_lng')),
@@ -328,12 +326,11 @@
 
   /* ---------------- Reset ---------------- */
 
-  // Con "siguiente" se conservan observador, campamento y fecha, y se
+  // Con "siguiente" se conservan campamento y fecha, y se
   // propone el siguiente número del día, para capturar varias tortugas
   // seguidas en la misma salida a playa.
   function resetForm(siguiente){
     var conservar = siguiente ? {
-      observador: val('v_observador'),
       playa: val('v_playa'),
       fecha: val('v_fecha'),
       numero: numOrNull(val('v_numero_dia'))
@@ -348,7 +345,6 @@
     document.getElementById('v_fecha').value = U.hoyIso();
 
     if(conservar){
-      document.getElementById('v_observador').value = conservar.observador;
       document.getElementById('v_playa').value = conservar.playa;
       if(conservar.fecha){ document.getElementById('v_fecha').value = conservar.fecha; }
       if(conservar.numero && conservar.numero < 999){ document.getElementById('v_numero_dia').value = String(conservar.numero + 1); }

@@ -42,6 +42,7 @@ var APP_SHELL = [
   'css/registros-campo.css',
   'css/auth.css',
   'js/api.js',
+  'js/permisos.js',
   'js/auth.js',
   'js/sync-queue.js',
   'js/catalogos.js',

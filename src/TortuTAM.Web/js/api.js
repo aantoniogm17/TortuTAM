@@ -53,6 +53,8 @@
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem('tortutam_nombre_completo');
       localStorage.removeItem('tortutam_roles');
+      localStorage.removeItem('tortutam_playa_id');
+      localStorage.removeItem('tortutam_estado');
     }catch(e){ /* sin localStorage no habia sesion que borrar */ }
     location.reload();
   }
@@ -115,6 +117,7 @@
     },
 
     getPlayas: function(){ return request('/catalogos/playas'); },
+    getPlayasPublicas: function(){ return request('/auth/playas'); },
     getEspecies: function(){ return request('/catalogos/especies'); },
     getAcciones: function(){ return request('/catalogos/acciones'); },
     getUsoNido: function(){ return request('/catalogos/uso-nido'); },
@@ -209,6 +212,11 @@
     obtenerNecropsia: function(id){
       return request('/necropsias/' + id);
     },
+
+    eliminarFicha: function(id){ return request('/fichas/' + id, { method:'DELETE' }); },
+    eliminarLimpieza: function(id){ return request('/limpiezas/' + id, { method:'DELETE' }); },
+    eliminarVaramiento: function(id){ return request('/varamientos/' + id, { method:'DELETE' }); },
+    eliminarNecropsia: function(id){ return request('/necropsias/' + id, { method:'DELETE' }); },
 
     obtenerEstadisticasPanel: function(limite){
       return request('/panel/estadisticas' + buildQueryString({ limite: limite }));

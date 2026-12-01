@@ -97,6 +97,13 @@
             <span class="field-error" id="err_reg_email"></span>
           </div>
           <div class="field">
+            <label for="reg_playa">Playa</label>
+            <select id="reg_playa" name="reg_playa" required aria-describedby="err_reg_playa">
+              <option value="">Cargando...</option>
+            </select>
+            <span class="field-error" id="err_reg_playa"></span>
+          </div>
+          <div class="field">
             <label for="reg_password">Contraseña</label>
             <div class="password-field">
               <input type="password" id="reg_password" name="reg_password" required autocomplete="new-password" aria-describedby="err_reg_password reg_passwordHint">
@@ -312,10 +319,6 @@
                 <option value="M">Macho</option>
                 <option value="ND">No determinado</option>
               </select>
-            </div>
-            <div class="field">
-              <label for="f_formulo">Formulo (iniciales)</label>
-              <input type="text" id="f_formulo" name="f_formulo" placeholder="JA">
             </div>
           </div>
         </div>
@@ -699,10 +702,6 @@
                   <option value="">Cargando...</option>
                 </select>
               </div>
-              <div class="field">
-                <label for="l_formulo">Formulo (iniciales)</label>
-                <input type="text" id="l_formulo" name="l_formulo" placeholder="JA">
-              </div>
             </div>
             <div class="field">
               <label for="l_uso_nido">Uso de nido</label>
@@ -914,13 +913,8 @@
         <form id="varamientoForm" class="registro-form" novalidate>
 
           <div class="form-section">
-            <h3>Información del observador</h3>
+            <h3>Campamento</h3>
             <div class="field-grid cols-2">
-              <div class="field">
-                <label for="v_observador">Nombre *</label>
-                <input type="text" id="v_observador" name="v_observador" required autocomplete="name" maxlength="120" aria-describedby="err_v_observador">
-                <span class="field-error" id="err_v_observador"></span>
-              </div>
               <div class="field">
                 <label for="v_playa">Campamento</label>
                 <select id="v_playa" name="v_playa">
@@ -1577,6 +1571,7 @@
 
 <script src="js/config.local.js" defer></script>
 <script src="js/api.js" defer></script>
+<script src="js/permisos.js" defer></script>
 <script src="js/auth.js" defer></script>
 <script src="js/sync-queue.js" defer></script>
 <script src="js/catalogos.js" defer></script>

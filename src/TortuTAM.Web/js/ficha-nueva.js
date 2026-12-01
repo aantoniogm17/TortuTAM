@@ -332,7 +332,6 @@
       zona: val('f_zona') || null,
       fecha: val('f_fecha'),
       especieCodigo: val('f_especie') || null,
-      formulo: val('f_formulo') || null,
 
       accionCodigo: numOrNull(val('f_accion')),
       horaA: val('f_hora_a') || null,
@@ -450,7 +449,6 @@
     document.getElementById('f_fecha').value = detalle.fecha ? String(detalle.fecha).substring(0, 10) : '';
     document.getElementById('f_especie').value = detalle.especieCodigo || '';
     document.getElementById('f_sexo').value = detalle.sexo || '';
-    document.getElementById('f_formulo').value = detalle.formulo || '';
 
     document.getElementById('f_lat').value = detalle.latitud !== null && detalle.latitud !== undefined ? detalle.latitud : '';
     document.getElementById('f_lng').value = detalle.longitud !== null && detalle.longitud !== undefined ? detalle.longitud : '';

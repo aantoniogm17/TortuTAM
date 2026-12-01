@@ -98,6 +98,12 @@
     verBtn.innerHTML = ICONO_VER;
     verBtn.addEventListener('click', function(){ abrirDetalle(n.id, verBtn); });
     acciones.appendChild(verBtn);
+
+    var P = window.TortuTAM && window.TortuTAM.permisos;
+    var eliminarBtn = P && P.botonEliminar('la necropsia del varamiento ' + textoVaramiento(n), function(){
+      return api.eliminarNecropsia(n.id).then(function(){ cargar(); });
+    });
+    if(eliminarBtn){ acciones.appendChild(eliminarBtn); }
     tdAcc.appendChild(acciones);
     tr.appendChild(tdAcc);
     return tr;

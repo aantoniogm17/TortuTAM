@@ -220,5 +220,8 @@
     }).catch(mostrarError);
   }
 
-  cargarPanel();
+  var permisos = window.TortuTAM && window.TortuTAM.permisos;
+  if(!permisos || permisos.puedeVerPanel()){
+    cargarPanel();
+  }
 })();
