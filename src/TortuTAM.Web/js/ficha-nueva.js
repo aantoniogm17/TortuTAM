@@ -168,6 +168,8 @@
         locateBtn.disabled = false;
         latInput.value = pos.coords.latitude.toFixed(6);
         lngInput.value = pos.coords.longitude.toFixed(6);
+        latInput.dispatchEvent(new Event('input'));
+        lngInput.dispatchEvent(new Event('input'));
         clearFieldError('f_lat');
         clearFieldError('f_lng');
         setGeoStatus('Ubicacion capturada (precision aprox. ' + Math.round(pos.coords.accuracy) + ' m).', 'ok');
@@ -180,6 +182,7 @@
 
   /* ---------------- Fotos ---------------- */
 
+  var coordFoto = null;
   var fotoInput = document.getElementById('f_fotos');
   var fotoPreview = document.getElementById('fotoPreview');
 
@@ -235,11 +238,13 @@
 
   if(fotoInput){
     fotoInput.addEventListener('change', function(){
-      Array.prototype.forEach.call(fotoInput.files, function(file){
+      var nuevas = Array.prototype.slice.call(fotoInput.files);
+      nuevas.forEach(function(file){
         fotos.push(file);
       });
       fotoInput.value = '';
       renderFotos();
+      if(coordFoto){ coordFoto.procesar(nuevas); }
     });
   }
 
@@ -247,7 +252,13 @@
 
   var U = window.TortuTAM && window.TortuTAM.formUtils;
   var evidenciaSeccion = document.getElementById('f_evidenciaSeccion');
-  var evidencia = U.crearSelectorEvidencia('f_evidencia', function(){ clearFieldError('f_evidencia'); });
+  coordFoto = U.conectarCoordenadasFoto({
+    lat: latInput,
+    lng: lngInput,
+    ancla: geoStatus,
+    validador: { limpiar: clearFieldError }
+  });
+  var evidencia = U.crearSelectorEvidencia('f_evidencia', function(){ clearFieldError('f_evidencia'); }, coordFoto.procesar);
 
   /* ---------------- Validacion ---------------- */
 
