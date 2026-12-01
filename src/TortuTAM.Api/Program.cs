@@ -7,6 +7,7 @@ using TortuTAM.Api.Data;
 using TortuTAM.Api.Models;
 using TortuTAM.Api.Services;
 using TortuTAM.Api.Services.Autorizacion;
+using TortuTAM.Api.Services.Traslados;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -72,6 +73,7 @@ builder.Services.AddSingleton<IAlmacenamientoFotos, AlmacenamientoFotosLocal>();
 
 builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IReporteCorteService, ReporteCorteService>();
+builder.Services.AddScoped<TrasladoMapeador>();
 
 var jwtSection = builder.Configuration.GetSection(JwtOptions.SectionName);
 var signingKey = jwtSection["SigningKey"];
@@ -99,6 +101,10 @@ builder.Services
             ValidAudience = jwtSection["Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),
             ClockSkew = TimeSpan.FromMinutes(2)
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = SesionValidator.ValidarAsync
         };
     });
 

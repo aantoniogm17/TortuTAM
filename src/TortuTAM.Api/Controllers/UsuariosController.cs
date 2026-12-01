@@ -2,10 +2,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using TortuTAM.Api.Contracts.Traslados;
 using TortuTAM.Api.Contracts.Usuarios;
 using TortuTAM.Api.Data;
 using TortuTAM.Api.Models;
 using TortuTAM.Api.Services.Autorizacion;
+using TortuTAM.Api.Services.Traslados;
 
 namespace TortuTAM.Api.Controllers;
 
@@ -16,7 +18,8 @@ public class UsuariosController(
     UserManager<ApplicationUser> userManager,
     ApplicationDbContext identityDb,
     DominioDbContext dominioDb,
-    IContextoUsuario contextoUsuario) : ControllerBase
+    IContextoUsuario contextoUsuario,
+    TrasladoMapeador trasladoMapeador) : ControllerBase
 {
     private static readonly string[] RolesAprobables = [Roles.Tecnico, Roles.Veterinario, Roles.Coordinador];
 
@@ -280,12 +283,14 @@ public class UsuariosController(
                 continue;
             }
 
-            var puedeEditar = usuario.Id != actor.Id
+            var gestionable = usuario.Id != actor.Id
                 && Permisos.PuedeGestionarUsuario(actor.Rol, actor.PlayaId, rolUsuario, usuario.PlayaId);
-            if (actor.Rol == Roles.Coordinador && !puedeEditar)
+            if (actor.Rol == Roles.Coordinador && !gestionable)
             {
                 continue;
             }
+
+            var puedeEditar = gestionable && usuario.Estado != EstadoCuenta.EnTraslado;
 
             if (!string.IsNullOrWhiteSpace(rol) && rolUsuario != rol)
             {
@@ -453,6 +458,71 @@ public class UsuariosController(
         return Ok(Mapear(objetivo!, rolesNuevos));
     }
 
+    [HttpPut("{id:guid}/playa")]
+    public async Task<ActionResult<TrasladoResponse>> SolicitarTraslado(
+        Guid id, TrasladarUsuarioRequest request, CancellationToken cancellationToken)
+    {
+        var comentario = request.Comentario.Trim();
+        if (comentario.Length == 0)
+        {
+            return BadRequest(new { mensaje = "El comentario es obligatorio." });
+        }
+
+        var (actor, objetivo, _, error) = await CargarObjetivoAsync(id, cancellationToken);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        if (objetivo!.Estado != EstadoCuenta.Activa)
+        {
+            return Conflict(new { mensaje = "Solo se puede trasladar una cuenta Activa." });
+        }
+
+        var destinoId = request.PlayaDestinoId!.Value;
+        if (!await dominioDb.Playas.AnyAsync(p => p.Id == destinoId, cancellationToken))
+        {
+            return BadRequest(new { mensaje = $"playa_id {destinoId} no existe en el catálogo de playas." });
+        }
+
+        if (objetivo.PlayaId == destinoId)
+        {
+            return BadRequest(new { mensaje = "La playa destino debe ser distinta de la actual." });
+        }
+
+        var estrategia = identityDb.Database.CreateExecutionStrategy();
+        return await estrategia.ExecuteAsync(async Task<ActionResult<TrasladoResponse>> () =>
+        {
+            identityDb.ChangeTracker.Clear();
+            await using var transaccion = await identityDb.Database.BeginTransactionAsync(cancellationToken);
+
+            var actualizadas = await identityDb.Users
+                .Where(u => u.Id == id && u.Estado == EstadoCuenta.Activa)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.Estado, EstadoCuenta.EnTraslado), cancellationToken);
+            if (actualizadas == 0)
+            {
+                return Conflict(new { mensaje = "La cuenta ya no está Activa." });
+            }
+
+            var solicitud = new SolicitudTraslado
+            {
+                UsuarioId = id,
+                PlayaOrigenId = objetivo.PlayaId,
+                PlayaDestinoId = destinoId,
+                SolicitanteId = actor!.Id,
+                Comentario = comentario,
+                Estado = SolicitudTraslado.Pendiente,
+                FechaSolicitud = DateTime.UtcNow
+            };
+            identityDb.SolicitudesTraslado.Add(solicitud);
+            await identityDb.SaveChangesAsync(cancellationToken);
+            await transaccion.CommitAsync(cancellationToken);
+
+            var respuesta = (await trasladoMapeador.MapearAsync([solicitud], actor, cancellationToken))[0];
+            return StatusCode(StatusCodes.Status201Created, respuesta);
+        });
+    }
+
     [HttpPost("{id:guid}/desactivar")]
     public Task<ActionResult<UsuarioResponse>> Desactivar(Guid id, CancellationToken cancellationToken) =>
         CambiarEstadoAsync(id, EstadoCuenta.Desactivada, cancellationToken);
@@ -511,6 +581,11 @@ public class UsuariosController(
         if (!Permisos.PuedeGestionarUsuario(actor.Rol, actor.PlayaId, RolPrincipal(roles), objetivo.PlayaId))
         {
             return (actor, objetivo, roles, Forbidden("No tienes permiso para modificar esta cuenta."));
+        }
+
+        if (objetivo.Estado == EstadoCuenta.EnTraslado)
+        {
+            return (actor, objetivo, roles, Conflict(new { mensaje = "La cuenta está en traslado." }));
         }
 
         return (actor, objetivo, roles, null);
