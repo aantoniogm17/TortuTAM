@@ -103,8 +103,17 @@
     return [];
   }
 
+  // Roles que la cuenta actual puede asignar al editar usuarios (#93).
+  function rolesAsignablesUsuarios(){
+    var n = nivel();
+    if(n >= NIVEL.Superadmin){ return ['Tecnico', 'Veterinario', 'Coordinador', 'Jefe', 'Superadmin']; }
+    return rolesAsignables();
+  }
+
   window.TortuTAM = window.TortuTAM || {};
   window.TortuTAM.permisos = {
+    puedeGestionarUsuarios: function(){ return nivel() >= NIVEL.Coordinador; },
+    rolesAsignablesUsuarios: rolesAsignablesUsuarios,
     puedeGestionarAltas: function(){ return nivel() >= NIVEL.Coordinador; },
     puedeElegirPlayaEnAltas: function(){ return nivel() >= NIVEL.Jefe; },
     rolesAsignables: rolesAsignables,

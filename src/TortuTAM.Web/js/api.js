@@ -240,6 +240,26 @@
       return request('/usuarios/' + encodeURIComponent(id) + '/rechazar', { method:'POST' });
     },
 
+    listarUsuarios: function(filtros){
+      return request('/usuarios' + buildQueryString(filtros));
+    },
+
+    actualizarUsuario: function(id, nombreCompleto){
+      return request('/usuarios/' + encodeURIComponent(id), { method:'PUT', body:{ nombreCompleto: nombreCompleto } });
+    },
+
+    cambiarRolUsuario: function(id, rol){
+      return request('/usuarios/' + encodeURIComponent(id) + '/rol', { method:'PUT', body:{ rol: rol } });
+    },
+
+    desactivarUsuario: function(id){
+      return request('/usuarios/' + encodeURIComponent(id) + '/desactivar', { method:'POST' });
+    },
+
+    reactivarUsuario: function(id){
+      return request('/usuarios/' + encodeURIComponent(id) + '/reactivar', { method:'POST' });
+    },
+
     obtenerNidosMapa: function(){
       return request('/nidos/mapa');
     }

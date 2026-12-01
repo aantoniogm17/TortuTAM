@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="css/registros-campo.css">
 <link rel="stylesheet" href="css/auth.css">
 <link rel="stylesheet" href="css/altas.css">
+<link rel="stylesheet" href="css/usuarios.css">
 </head>
 <body>
 
@@ -184,6 +185,10 @@
       <button type="button" class="nav-item" data-view="altas">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M18 8v6M15 11h6"/></svg>
         Altas pendientes
+      </button>
+      <button type="button" class="nav-item" data-view="usuarios">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.5 2.6 3.5 5.5"/></svg>
+        Usuarios
       </button>
     </nav>
 
@@ -1554,6 +1559,79 @@
         <p>No hay altas pendientes</p>
       </div>
     </section>
+
+    <section class="view" id="view-usuarios" data-view="usuarios" aria-labelledby="heading-usuarios">
+      <div class="view-header">
+        <h1 id="heading-usuarios">Usuarios</h1>
+        <p class="view-subtitle">Consulta las cuentas activas y desactivadas, edita sus datos y rol, o desactívalas.</p>
+      </div>
+
+      <div class="usuarios-filtros">
+        <div class="field usuarios-filtro-texto">
+          <label for="usuariosBuscar">Buscar</label>
+          <input type="search" id="usuariosBuscar" placeholder="Nombre o correo" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="usuariosFiltroRol">Rol</label>
+          <select id="usuariosFiltroRol"><option value="">Todos</option></select>
+        </div>
+        <div class="field" id="usuariosFiltroPlayaWrap" hidden>
+          <label for="usuariosFiltroPlaya">Playa</label>
+          <select id="usuariosFiltroPlaya"><option value="">Todas</option></select>
+        </div>
+      </div>
+
+      <div class="status-banner" id="usuariosStatus" role="status" aria-live="polite"></div>
+
+      <div class="table-scroll usuarios-tabla" id="usuariosTableScroll" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Nombre</th>
+              <th scope="col">Correo</th>
+              <th scope="col">Rol</th>
+              <th scope="col">Playa</th>
+              <th scope="col">Estado</th>
+              <th scope="col"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody id="usuariosTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="empty-state" id="usuariosEmptyState" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.5 2.6 3.5 5.5"/></svg>
+        <p>No hay usuarios que coincidan con la búsqueda</p>
+      </div>
+
+      <dialog class="usuarios-dialogo" id="usuariosDialogo" aria-labelledby="usuariosDialogoTitulo">
+        <form id="usuariosForm" method="dialog" novalidate>
+          <h2 id="usuariosDialogoTitulo">Editar usuario</h2>
+          <div class="field">
+            <label for="usuariosEditNombre">Nombre completo</label>
+            <input type="text" id="usuariosEditNombre" maxlength="200" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="usuariosEditCorreo">Correo</label>
+            <input type="text" id="usuariosEditCorreo" readonly>
+          </div>
+          <div class="field">
+            <label for="usuariosEditRol">Rol</label>
+            <select id="usuariosEditRol"></select>
+          </div>
+          <div class="field">
+            <label for="usuariosEditPlaya">Playa</label>
+            <input type="text" id="usuariosEditPlaya" readonly>
+            <p class="usuarios-nota">El cambio de playa se hará mediante solicitud de traslado (próximamente).</p>
+          </div>
+          <div class="status-banner" id="usuariosDialogoStatus" role="status" aria-live="polite"></div>
+          <div class="usuarios-dialogo-acciones">
+            <button type="button" class="btn ghost" id="usuariosCancelar">Cancelar</button>
+            <button type="submit" class="btn" id="usuariosGuardar">Guardar</button>
+          </div>
+        </form>
+      </dialog>
+    </section>
   </main>
 </div>
 
@@ -1625,6 +1703,7 @@
 <script src="js/reportes.js" defer></script>
 <script src="js/mapa-nidos.js" defer></script>
 <script src="js/altas.js" defer></script>
+<script src="js/usuarios.js" defer></script>
 <script src="js/nav.js" defer></script>
 <script src="js/pwa.js" defer></script>
 </body>

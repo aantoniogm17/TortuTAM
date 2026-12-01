@@ -221,7 +221,11 @@ public class UsuariosController(
     }
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<UsuarioResponse>>> Listar(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<UsuarioListadoResponse>>> Listar(
+        [FromQuery] int? playaId,
+        [FromQuery] string? rol,
+        [FromQuery] string? texto,
+        CancellationToken cancellationToken)
     {
         var actor = await ObtenerActorAsync(cancellationToken);
         if (actor is null)
@@ -234,28 +238,126 @@ public class UsuariosController(
             return Forbidden(AccesoDatosAttribute.MensajeSinPlaya);
         }
 
-        var consulta = userManager.Users.AsNoTracking();
+        var consulta = userManager.Users.AsNoTracking().Where(u => u.Estado != EstadoCuenta.Pendiente);
         if (actor.Rol == Roles.Coordinador)
         {
             consulta = consulta.Where(u => u.PlayaId == actor.PlayaId);
         }
+        else if (playaId is not null)
+        {
+            consulta = consulta.Where(u => u.PlayaId == playaId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(texto))
+        {
+            var patron = texto.Trim();
+            consulta = consulta.Where(u => u.NombreCompleto.Contains(patron) || u.Email!.Contains(patron));
+        }
 
         var usuarios = await consulta.OrderBy(u => u.NombreCompleto).ToListAsync(cancellationToken);
-        var respuesta = new List<UsuarioResponse>(usuarios.Count);
+        var ids = usuarios.Select(u => u.Id).ToList();
 
+        var rolesPorUsuario = (await (
+                from ur in identityDb.UserRoles.AsNoTracking()
+                join r in identityDb.Roles.AsNoTracking() on ur.RoleId equals r.Id
+                where ids.Contains(ur.UserId)
+                select new { ur.UserId, r.Name })
+            .ToListAsync(cancellationToken))
+            .GroupBy(x => x.UserId)
+            .ToDictionary(g => g.Key, g => RolPrincipal(g.Select(x => x.Name!)));
+
+        var playaIds = usuarios.Where(u => u.PlayaId is not null).Select(u => u.PlayaId!.Value).Distinct().ToList();
+        var nombresPlaya = await dominioDb.Playas.AsNoTracking()
+            .Where(p => playaIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => p.Nombre, cancellationToken);
+
+        var respuesta = new List<UsuarioListadoResponse>(usuarios.Count);
         foreach (var usuario in usuarios)
         {
-            var roles = await userManager.GetRolesAsync(usuario);
-            if (actor.Rol == Roles.Coordinador
-                && !Permisos.PuedeGestionarUsuario(actor.Rol, actor.PlayaId, RolPrincipal(roles), usuario.PlayaId))
+            rolesPorUsuario.TryGetValue(usuario.Id, out var rolUsuario);
+            if (rolUsuario is null)
             {
                 continue;
             }
 
-            respuesta.Add(Mapear(usuario, roles));
+            var puedeEditar = usuario.Id != actor.Id
+                && Permisos.PuedeGestionarUsuario(actor.Rol, actor.PlayaId, rolUsuario, usuario.PlayaId);
+            if (actor.Rol == Roles.Coordinador && !puedeEditar)
+            {
+                continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(rol) && rolUsuario != rol)
+            {
+                continue;
+            }
+
+            respuesta.Add(new UsuarioListadoResponse(
+                usuario.Id,
+                usuario.NombreCompleto,
+                usuario.Email!,
+                rolUsuario,
+                usuario.PlayaId,
+                usuario.PlayaId is { } pid && nombresPlaya.TryGetValue(pid, out var nombre) ? nombre : null,
+                usuario.Estado.ToString(),
+                puedeEditar));
         }
 
         return Ok(respuesta);
+    }
+
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<UsuarioListadoResponse>> Editar(
+        Guid id, EditarUsuarioRequest request, CancellationToken cancellationToken)
+    {
+        var (_, objetivo, roles, error) = await CargarObjetivoAsync(id, cancellationToken);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        var nombre = string.Join(' ', request.NombreCompleto.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (nombre.Length == 0)
+        {
+            return BadRequest(new { mensaje = "El nombre no puede estar vacío." });
+        }
+
+        if (nombre.Length > 150)
+        {
+            return BadRequest(new { mensaje = "El nombre no puede superar 150 caracteres." });
+        }
+
+        objetivo!.NombreCompleto = nombre;
+        objetivo.Iniciales = ObtenerIniciales(nombre);
+
+        var resultado = await userManager.UpdateAsync(objetivo);
+        if (!resultado.Succeeded)
+        {
+            return BadRequest(new { errores = resultado.Errors.Select(e => e.Description) });
+        }
+
+        var nombrePlaya = objetivo.PlayaId is { } pid
+            ? await dominioDb.Playas.AsNoTracking().Where(p => p.Id == pid).Select(p => p.Nombre).FirstOrDefaultAsync(cancellationToken)
+            : null;
+
+        return Ok(new UsuarioListadoResponse(
+            objetivo.Id,
+            objetivo.NombreCompleto,
+            objetivo.Email!,
+            RolPrincipal(roles!)!,
+            objetivo.PlayaId,
+            nombrePlaya,
+            objetivo.Estado.ToString(),
+            true));
+    }
+
+    private static string ObtenerIniciales(string nombreCompleto)
+    {
+        var partes = nombreCompleto.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var iniciales = partes.Length == 1
+            ? partes[0][..1]
+            : $"{partes[0][0]}{partes[^1][0]}";
+        return iniciales.ToUpperInvariant();
     }
 
     [HttpPost]
