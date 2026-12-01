@@ -227,35 +227,40 @@
 
   /* ---------------- Condiciones del nido (chips Si/No) ---------------- */
 
-  var chipGroups = Array.prototype.slice.call(form.querySelectorAll('.chip-toggle'));
+  function radioVal(nombre){
+    var marcado = form.querySelector('input[type="radio"][name="' + nombre + '"]:checked');
+    return marcado ? marcado.value : '';
+  }
 
-  function syncChipGroup(group, valor){
-    Array.prototype.forEach.call(group.querySelectorAll('button'), function(btn){
-      var activo = valor !== '' && btn.dataset.val === valor;
-      btn.setAttribute('aria-pressed', activo ? 'true' : 'false');
+  function setRadio(nombre, valor){
+    Array.prototype.forEach.call(form.querySelectorAll('input[type="radio"][name="' + nombre + '"]'), function(r){
+      r.checked = valor !== '' && r.value === valor;
     });
   }
 
-  chipGroups.forEach(function(group){
-    var hidden = document.getElementById(group.dataset.field);
-    if(!hidden) return;
-    group.addEventListener('click', function(evt){
-      var btn = evt.target.closest('button');
-      if(!btn || !group.contains(btn)) return;
-      var nuevoValor = hidden.value === btn.dataset.val ? '' : btn.dataset.val;
-      hidden.value = nuevoValor;
-      syncChipGroup(group, nuevoValor);
-    });
-  });
+  var condiciones = ['l_hormigas','l_raices','l_larvas','l_piedras','l_huellas','l_otros'];
+
+  var radiosPrevios = {};
 
   function resetChips(){
-    chipGroups.forEach(function(group){
-      var hidden = document.getElementById(group.dataset.field);
-      if(!hidden) return;
-      hidden.value = '';
-      syncChipGroup(group, '');
+    condiciones.forEach(function(nombre){
+      setRadio(nombre, '');
+      radiosPrevios[nombre] = '';
     });
   }
+
+  condiciones.forEach(function(nombre){
+    Array.prototype.forEach.call(form.querySelectorAll('input[type="radio"][name="' + nombre + '"]'), function(r){
+      r.addEventListener('click', function(){
+        if(radiosPrevios[nombre] === r.value){
+          r.checked = false;
+          radiosPrevios[nombre] = '';
+        } else {
+          radiosPrevios[nombre] = r.value;
+        }
+      });
+    });
+  });
 
   /* ---------------- Vinculo con la ficha de anidacion ---------------- */
 
@@ -390,12 +395,12 @@
       usoNidoCodigo: numOrNull(val('l_uso_nido')),
       latitud: numOrNull(val('l_lat')),
       longitud: numOrNull(val('l_lng')),
-      hormigas: val('l_hormigas') || null,
-      raices: val('l_raices') || null,
-      larvas: val('l_larvas') || null,
-      piedras: val('l_piedras') || null,
-      huellas: val('l_huellas') || null,
-      otros: val('l_otros') || null,
+      hormigas: radioVal('l_hormigas') || null,
+      raices: radioVal('l_raices') || null,
+      larvas: radioVal('l_larvas') || null,
+      piedras: radioVal('l_piedras') || null,
+      huellas: radioVal('l_huellas') || null,
+      otros: radioVal('l_otros') || null,
       otrosDetalle: val('l_otros_detalle') || null,
       conteos: buildConteos()
     };
