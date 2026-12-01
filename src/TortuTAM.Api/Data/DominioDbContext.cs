@@ -35,6 +35,10 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
 
     public DbSet<Necropsia> Necropsias => Set<Necropsia>();
 
+    public DbSet<LimpiezaFoto> LimpiezaFotos => Set<LimpiezaFoto>();
+
+    public DbSet<NecropsiaFoto> NecropsiaFotos => Set<NecropsiaFoto>();
+
     public DbSet<VwExitoEclosion> VwExitoEclosion => Set<VwExitoEclosion>();
 
     public DbSet<VwEstatusNido> VwEstatusNidos => Set<VwEstatusNido>();
@@ -152,6 +156,7 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             entity.Property(x => x.Id).HasColumnName("id");
             entity.Property(x => x.FichaId).HasColumnName("ficha_id");
             entity.Property(x => x.RutaRelativa).HasColumnName("ruta_relativa").HasMaxLength(260).IsRequired();
+            entity.Property(x => x.EsEvidencia).HasColumnName("es_evidencia").HasDefaultValue(false);
             entity.Property(x => x.CreadoEn).HasColumnName("creado_en").ValueGeneratedOnAdd();
 
             entity.HasOne<Ficha>()
@@ -177,6 +182,8 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             // trg_fichas_actualizado_en arriba, se declara para que EF no use OUTPUT en el UPDATE.
             entity.ToTable("fichas_limpieza", tb => tb.HasTrigger("trg_fichas_limpieza_actualizado_en"));
             entity.HasKey(f => f.Id);
+            entity.Property(f => f.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(100);
+            entity.HasIndex(f => f.IdempotencyKey).IsUnique().HasFilter("[idempotency_key] IS NOT NULL");
             entity.Property(f => f.Id).HasColumnName("id");
             entity.Property(f => f.NumeroFicha).HasColumnName("numero_ficha").HasMaxLength(20).IsRequired();
             entity.HasIndex(f => f.NumeroFicha).IsUnique();
@@ -327,11 +334,44 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             entity.Property(x => x.Id).HasColumnName("id");
             entity.Property(x => x.VaramientoId).HasColumnName("varamiento_id");
             entity.Property(x => x.RutaRelativa).HasColumnName("ruta_relativa").HasMaxLength(260).IsRequired();
+            entity.Property(x => x.EsEvidencia).HasColumnName("es_evidencia").HasDefaultValue(false);
             entity.Property(x => x.CreadoEn).HasColumnName("creado_en").ValueGeneratedOnAdd();
 
             entity.HasOne<Varamiento>()
                 .WithMany()
                 .HasForeignKey(x => x.VaramientoId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<LimpiezaFoto>(entity =>
+        {
+            entity.ToTable("limpieza_fotos");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.FichaLimpiezaId).HasColumnName("ficha_limpieza_id");
+            entity.Property(x => x.RutaRelativa).HasColumnName("ruta_relativa").HasMaxLength(260).IsRequired();
+            entity.Property(x => x.EsEvidencia).HasColumnName("es_evidencia").HasDefaultValue(false);
+            entity.Property(x => x.CreadoEn).HasColumnName("creado_en").ValueGeneratedOnAdd();
+
+            entity.HasOne<FichaLimpieza>()
+                .WithMany()
+                .HasForeignKey(x => x.FichaLimpiezaId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<NecropsiaFoto>(entity =>
+        {
+            entity.ToTable("necropsia_fotos");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.NecropsiaId).HasColumnName("necropsia_id");
+            entity.Property(x => x.RutaRelativa).HasColumnName("ruta_relativa").HasMaxLength(260).IsRequired();
+            entity.Property(x => x.EsEvidencia).HasColumnName("es_evidencia").HasDefaultValue(false);
+            entity.Property(x => x.CreadoEn).HasColumnName("creado_en").ValueGeneratedOnAdd();
+
+            entity.HasOne<Necropsia>()
+                .WithMany()
+                .HasForeignKey(x => x.NecropsiaId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -342,6 +382,8 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             entity.ToTable("necropsias", tb => tb.HasTrigger("trg_necropsias_actualizado_en"));
             entity.HasKey(n => n.Id);
             entity.Property(n => n.Id).HasColumnName("id");
+            entity.Property(n => n.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(100);
+            entity.HasIndex(n => n.IdempotencyKey).IsUnique().HasFilter("[idempotency_key] IS NOT NULL");
             entity.Property(n => n.VaramientoId).HasColumnName("varamiento_id");
             entity.HasIndex(n => n.VaramientoId).IsUnique();
             entity.Property(n => n.FechaNecropsia).HasColumnName("fecha_necropsia").HasColumnType("date");

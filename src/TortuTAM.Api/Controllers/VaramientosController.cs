@@ -293,7 +293,7 @@ public class VaramientosController(
     [HttpPost("{id:int}/fotos")]
     [RequestSizeLimit(50_000_000)]
     public async Task<ActionResult<IReadOnlyList<VaramientoFotoResponse>>> SubirFotos(
-        int id, [FromForm] IFormFileCollection archivos, CancellationToken cancellationToken)
+        int id, [FromForm] IFormFileCollection archivos, CancellationToken cancellationToken, [FromQuery] bool evidencia = false)
     {
         var varamientoExiste = await VaramientoVisibleAsync(id, cancellationToken);
         if (!varamientoExiste)
@@ -320,7 +320,7 @@ public class VaramientosController(
         foreach (var archivo in archivos)
         {
             var rutaRelativa = await almacenamientoFotos.GuardarAsync($"varamientos/{id}", archivo, cancellationToken);
-            fotos.Add(new VaramientoFoto { VaramientoId = id, RutaRelativa = rutaRelativa });
+            fotos.Add(new VaramientoFoto { VaramientoId = id, RutaRelativa = rutaRelativa, EsEvidencia = evidencia });
         }
 
         dominioDb.VaramientoFotos.AddRange(fotos);
@@ -724,7 +724,8 @@ public class VaramientosController(
     private VaramientoFotoResponse MapearFoto(VaramientoFoto foto) => new(
         foto.Id,
         Url.Action(nameof(DescargarFoto), "Varamientos", new { id = foto.VaramientoId, fotoId = foto.Id }) ?? $"/api/varamientos/{foto.VaramientoId}/fotos/{foto.Id}/archivo",
-        foto.CreadoEn);
+        foto.CreadoEn,
+        foto.EsEvidencia);
 
     private string? ObtenerClaveIdempotencia() =>
         Request.Headers.TryGetValue(EncabezadoIdempotencia, out var valores) && !string.IsNullOrWhiteSpace(valores)

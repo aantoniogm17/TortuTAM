@@ -230,7 +230,7 @@ public class FichasController(
     [HttpPost("{id:int}/fotos")]
     [RequestSizeLimit(50_000_000)]
     public async Task<ActionResult<IReadOnlyList<FichaFotoResponse>>> SubirFotos(
-        int id, [FromForm] IFormFileCollection archivos, CancellationToken cancellationToken)
+        int id, [FromForm] IFormFileCollection archivos, CancellationToken cancellationToken, [FromQuery] bool evidencia = false)
     {
         var fichaExiste = await FichaVisibleAsync(id, cancellationToken);
         if (!fichaExiste)
@@ -257,7 +257,7 @@ public class FichasController(
         foreach (var archivo in archivos)
         {
             var rutaRelativa = await almacenamientoFotos.GuardarAsync(id, archivo, cancellationToken);
-            fotos.Add(new FichaFoto { FichaId = id, RutaRelativa = rutaRelativa });
+            fotos.Add(new FichaFoto { FichaId = id, RutaRelativa = rutaRelativa, EsEvidencia = evidencia });
         }
 
         dominioDb.FichaFotos.AddRange(fotos);
@@ -556,7 +556,8 @@ public class FichasController(
     private FichaFotoResponse MapearFoto(FichaFoto foto) => new(
         foto.Id,
         Url.Action(nameof(DescargarFoto), "Fichas", new { id = foto.FichaId, fotoId = foto.Id }) ?? $"/api/fichas/{foto.FichaId}/fotos/{foto.Id}/archivo",
-        foto.CreadoEn);
+        foto.CreadoEn,
+        foto.EsEvidencia);
 
     private string? ObtenerClaveIdempotencia() =>
         Request.Headers.TryGetValue(EncabezadoIdempotencia, out var valores) && !string.IsNullOrWhiteSpace(valores)

@@ -42,6 +42,8 @@ public class FichaLimpieza
 
     public string? OtrosDetalle { get; set; }
 
+    public string? IdempotencyKey { get; set; }
+
     public DateTime CreadoEn { get; set; }
 
     public DateTime ActualizadoEn { get; set; }

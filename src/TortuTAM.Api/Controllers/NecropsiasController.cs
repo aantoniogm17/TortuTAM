@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using TortuTAM.Api.Contracts.Common;
@@ -18,8 +19,13 @@ namespace TortuTAM.Api.Controllers;
 [AccesoDatos]
 public class NecropsiasController(
     DominioDbContext dominioDb,
+    IAlmacenamientoFotos almacenamientoFotos,
     IContextoUsuario contextoUsuario) : ControllerBase
 {
+    private const string EncabezadoIdempotencia = "Idempotency-Key";
+
+    private static readonly FileExtensionContentTypeProvider ProveedorTipoContenido = new();
+
     private const string CondicionVivo = "vivo";
 
     private static readonly string[] GrasaCorporalValida = ["abundante", "parcial", "severa", "cbd"];
@@ -45,6 +51,19 @@ public class NecropsiasController(
     public async Task<ActionResult<NecropsiaDetalleResponse>> Crear(NecropsiaRequest request, CancellationToken cancellationToken)
     {
         var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
+
+        var claveIdempotencia = ObtenerClaveIdempotencia();
+        if (!string.IsNullOrWhiteSpace(claveIdempotencia))
+        {
+            var existente = await CargarDetalleAsync(n => n.IdempotencyKey == claveIdempotencia, cancellationToken);
+            if (existente is not null)
+            {
+                return usuario.PuedeAccederAPlaya(existente.PlayaId)
+                    ? Ok(existente)
+                    : this.Prohibido(ControllerBaseExtensions.MensajeFueraDePlaya);
+            }
+        }
+
         var errores = ValidarCampos(request);
 
         Varamiento? varamiento = null;
@@ -87,6 +106,7 @@ public class NecropsiasController(
 
         var necropsia = new Necropsia { VaramientoId = varamiento.Id };
         AplicarCambios(necropsia, request);
+        necropsia.IdempotencyKey = string.IsNullOrWhiteSpace(claveIdempotencia) ? null : claveIdempotencia;
         dominioDb.Necropsias.Add(necropsia);
 
         varamiento.NecropsiaCompletada = true;
@@ -94,6 +114,16 @@ public class NecropsiasController(
         try
         {
             await dominioDb.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (EsViolacionUnica(ex, "uq_necropsias_idempotency_key"))
+        {
+            var existenteConcurrente = await CargarDetalleAsync(n => n.IdempotencyKey == claveIdempotencia, cancellationToken);
+            if (existenteConcurrente is not null)
+            {
+                return Ok(existenteConcurrente);
+            }
+
+            throw;
         }
         catch (DbUpdateException ex) when (EsViolacionUnica(ex, "uq_necropsia_varamiento"))
         {
@@ -383,6 +413,11 @@ public class NecropsiasController(
     private static string MensajeNecropsiaDuplicada(int varamientoId) =>
         $"El varamiento {varamientoId} ya tiene una necropsia registrada.";
 
+    private string? ObtenerClaveIdempotencia() =>
+        Request.Headers.TryGetValue(EncabezadoIdempotencia, out var valores) && !string.IsNullOrWhiteSpace(valores)
+            ? valores.ToString()
+            : null;
+
     private static bool EsViolacionUnica(DbUpdateException ex, string? indice)
     {
         if (ex.InnerException is not SqlException sqlEx)
@@ -397,4 +432,106 @@ public class NecropsiasController(
 
         return indice is null || sqlEx.Message.Contains(indice, StringComparison.OrdinalIgnoreCase);
     }
+
+    [HttpPost("{id:int}/fotos")]
+    [Authorize(Policy = Politicas.CrearNecropsia)]
+    [RequestSizeLimit(50_000_000)]
+    public async Task<ActionResult<IReadOnlyList<NecropsiaFotoResponse>>> SubirFotos(
+        int id, [FromForm] IFormFileCollection archivos, CancellationToken cancellationToken, [FromQuery] bool evidencia = false)
+    {
+        if (!await NecropsiaVisibleAsync(id, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        if (archivos is null || archivos.Count == 0)
+        {
+            return BadRequest(new { mensaje = "Debe adjuntar al menos un archivo." });
+        }
+
+        var invalidos = archivos.Where(a => a.Length == 0 || !EsImagen(a)).Select(a => a.FileName).ToList();
+        if (invalidos.Count > 0)
+        {
+            return BadRequest(new
+            {
+                mensaje = "Los siguientes archivos no son imágenes válidas o están vacíos.",
+                archivos = invalidos
+            });
+        }
+
+        var fotos = new List<NecropsiaFoto>();
+        foreach (var archivo in archivos)
+        {
+            var rutaRelativa = await almacenamientoFotos.GuardarAsync($"necropsias/{id}", archivo, cancellationToken);
+            fotos.Add(new NecropsiaFoto { NecropsiaId = id, RutaRelativa = rutaRelativa, EsEvidencia = evidencia });
+        }
+
+        dominioDb.NecropsiaFotos.AddRange(fotos);
+        await dominioDb.SaveChangesAsync(cancellationToken);
+
+        return CreatedAtAction(nameof(ListarFotos), new { id }, fotos.Select(MapearFoto).ToList());
+    }
+
+    [HttpGet("{id:int}/fotos")]
+    public async Task<ActionResult<IReadOnlyList<NecropsiaFotoResponse>>> ListarFotos(int id, CancellationToken cancellationToken)
+    {
+        if (!await NecropsiaVisibleAsync(id, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        var fotos = await dominioDb.NecropsiaFotos
+            .Where(f => f.NecropsiaId == id)
+            .OrderBy(f => f.CreadoEn)
+            .ToListAsync(cancellationToken);
+
+        return Ok(fotos.Select(MapearFoto).ToList());
+    }
+
+    [HttpGet("{id:int}/fotos/{fotoId:int}/archivo")]
+    public async Task<IActionResult> DescargarFoto(int id, int fotoId, CancellationToken cancellationToken)
+    {
+        var foto = await dominioDb.NecropsiaFotos
+            .FirstOrDefaultAsync(f => f.Id == fotoId && f.NecropsiaId == id, cancellationToken);
+        if (foto is null || !await NecropsiaVisibleAsync(id, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        var rutaFisica = almacenamientoFotos.ObtenerRutaFisica(foto.RutaRelativa);
+        if (!System.IO.File.Exists(rutaFisica))
+        {
+            return NotFound();
+        }
+
+        if (!ProveedorTipoContenido.TryGetContentType(rutaFisica, out var tipoContenido))
+        {
+            tipoContenido = "application/octet-stream";
+        }
+
+        var flujo = System.IO.File.OpenRead(rutaFisica);
+        return File(flujo, tipoContenido);
+    }
+
+    private async Task<bool> NecropsiaVisibleAsync(int id, CancellationToken cancellationToken)
+    {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
+        var consulta = dominioDb.Necropsias.Where(x => x.Id == id);
+        if (usuario.PlayaRestringida is { } playaUsuario)
+        {
+            consulta = consulta.Where(x => x.Varamiento!.PlayaId == playaUsuario);
+        }
+
+        return await consulta.AnyAsync(cancellationToken);
+    }
+
+    private NecropsiaFotoResponse MapearFoto(NecropsiaFoto foto) => new(
+        foto.Id,
+        Url.Action(nameof(DescargarFoto), "Necropsias", new { id = foto.NecropsiaId, fotoId = foto.Id }) ?? $"/api/necropsias/{foto.NecropsiaId}/fotos/{foto.Id}/archivo",
+        foto.CreadoEn,
+        foto.EsEvidencia);
+
+    private static bool EsImagen(IFormFile archivo) =>
+        !string.IsNullOrWhiteSpace(archivo.ContentType)
+        && archivo.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
 }

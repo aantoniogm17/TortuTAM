@@ -1,12 +1,14 @@
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using TortuTAM.Api.Contracts.Common;
 using TortuTAM.Api.Contracts.Limpiezas;
 using TortuTAM.Api.Data;
 using TortuTAM.Api.Models.Dominio;
+using TortuTAM.Api.Services;
 using TortuTAM.Api.Services.Autorizacion;
 
 namespace TortuTAM.Api.Controllers;
@@ -17,8 +19,13 @@ namespace TortuTAM.Api.Controllers;
 [AccesoDatos]
 public class LimpiezasController(
     DominioDbContext dominioDb,
+    IAlmacenamientoFotos almacenamientoFotos,
     IContextoUsuario contextoUsuario) : ControllerBase
 {
+    private const string EncabezadoIdempotencia = "Idempotency-Key";
+
+    private static readonly FileExtensionContentTypeProvider ProveedorTipoContenido = new();
+
     private static readonly string[] SiNoValidos = ["S", "N"];
 
     [HttpPost]
@@ -40,6 +47,16 @@ public class LimpiezasController(
             return this.Prohibido(ControllerBaseExtensions.MensajeFueraDePlaya);
         }
 
+        var claveIdempotencia = ObtenerClaveIdempotencia();
+        if (!string.IsNullOrWhiteSpace(claveIdempotencia))
+        {
+            var existente = await CargarDetalleAsync(f => f.IdempotencyKey == claveIdempotencia, cancellationToken);
+            if (existente is not null)
+            {
+                return Ok(existente);
+            }
+        }
+
         var errores = await ValidarAsync(request, cancellationToken);
         if (errores.Count > 0)
         {
@@ -55,13 +72,25 @@ public class LimpiezasController(
         AplicarCambios(ficha, request);
         AgregarConteos(ficha, request.Conteos);
 
+        ficha.IdempotencyKey = string.IsNullOrWhiteSpace(claveIdempotencia) ? null : claveIdempotencia;
+
         dominioDb.FichasLimpieza.Add(ficha);
 
         try
         {
             await dominioDb.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException ex) when (EsViolacionUnica(ex))
+        catch (DbUpdateException ex) when (EsViolacionUnica(ex, "uq_fichas_limpieza_idempotency_key"))
+        {
+            var existenteConcurrente = await CargarDetalleAsync(f => f.IdempotencyKey == claveIdempotencia, cancellationToken);
+            if (existenteConcurrente is not null)
+            {
+                return Ok(existenteConcurrente);
+            }
+
+            throw;
+        }
+        catch (DbUpdateException ex) when (EsViolacionUnica(ex, null))
         {
             return Conflict(new { mensaje = $"Ya existe una ficha de limpieza con numero_ficha '{request.NumeroFicha}'." });
         }
@@ -397,6 +426,119 @@ public class LimpiezasController(
         conteo.AlbinasDeformes,
         conteo.Total);
 
-    private static bool EsViolacionUnica(DbUpdateException ex) =>
-        ex.InnerException is SqlException sqlEx && (sqlEx.Number == 2601 || sqlEx.Number == 2627);
+    private string? ObtenerClaveIdempotencia() =>
+        Request.Headers.TryGetValue(EncabezadoIdempotencia, out var valores) && !string.IsNullOrWhiteSpace(valores)
+            ? valores.ToString()
+            : null;
+
+    private static bool EsViolacionUnica(DbUpdateException ex, string? indice)
+    {
+        if (ex.InnerException is not SqlException sqlEx || (sqlEx.Number != 2601 && sqlEx.Number != 2627))
+        {
+            return false;
+        }
+
+        return indice is null || sqlEx.Message.Contains(indice, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [HttpPost("{id:int}/fotos")]
+    [RequestSizeLimit(50_000_000)]
+    public async Task<ActionResult<IReadOnlyList<LimpiezaFotoResponse>>> SubirFotos(
+        int id, [FromForm] IFormFileCollection archivos, CancellationToken cancellationToken, [FromQuery] bool evidencia = false)
+    {
+        if (!await LimpiezaVisibleAsync(id, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        if (archivos is null || archivos.Count == 0)
+        {
+            return BadRequest(new { mensaje = "Debe adjuntar al menos un archivo." });
+        }
+
+        var invalidos = archivos.Where(a => a.Length == 0 || !EsImagen(a)).Select(a => a.FileName).ToList();
+        if (invalidos.Count > 0)
+        {
+            return BadRequest(new
+            {
+                mensaje = "Los siguientes archivos no son imágenes válidas o están vacíos.",
+                archivos = invalidos
+            });
+        }
+
+        var fotos = new List<LimpiezaFoto>();
+        foreach (var archivo in archivos)
+        {
+            var rutaRelativa = await almacenamientoFotos.GuardarAsync($"limpiezas/{id}", archivo, cancellationToken);
+            fotos.Add(new LimpiezaFoto { FichaLimpiezaId = id, RutaRelativa = rutaRelativa, EsEvidencia = evidencia });
+        }
+
+        dominioDb.LimpiezaFotos.AddRange(fotos);
+        await dominioDb.SaveChangesAsync(cancellationToken);
+
+        return CreatedAtAction(nameof(ListarFotos), new { id }, fotos.Select(MapearFoto).ToList());
+    }
+
+    [HttpGet("{id:int}/fotos")]
+    public async Task<ActionResult<IReadOnlyList<LimpiezaFotoResponse>>> ListarFotos(int id, CancellationToken cancellationToken)
+    {
+        if (!await LimpiezaVisibleAsync(id, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        var fotos = await dominioDb.LimpiezaFotos
+            .Where(f => f.FichaLimpiezaId == id)
+            .OrderBy(f => f.CreadoEn)
+            .ToListAsync(cancellationToken);
+
+        return Ok(fotos.Select(MapearFoto).ToList());
+    }
+
+    [HttpGet("{id:int}/fotos/{fotoId:int}/archivo")]
+    public async Task<IActionResult> DescargarFoto(int id, int fotoId, CancellationToken cancellationToken)
+    {
+        var foto = await dominioDb.LimpiezaFotos
+            .FirstOrDefaultAsync(f => f.Id == fotoId && f.FichaLimpiezaId == id, cancellationToken);
+        if (foto is null || !await LimpiezaVisibleAsync(id, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        var rutaFisica = almacenamientoFotos.ObtenerRutaFisica(foto.RutaRelativa);
+        if (!System.IO.File.Exists(rutaFisica))
+        {
+            return NotFound();
+        }
+
+        if (!ProveedorTipoContenido.TryGetContentType(rutaFisica, out var tipoContenido))
+        {
+            tipoContenido = "application/octet-stream";
+        }
+
+        var flujo = System.IO.File.OpenRead(rutaFisica);
+        return File(flujo, tipoContenido);
+    }
+
+    private async Task<bool> LimpiezaVisibleAsync(int id, CancellationToken cancellationToken)
+    {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
+        var consulta = dominioDb.FichasLimpieza.Where(x => x.Id == id);
+        if (usuario.PlayaRestringida is { } playaUsuario)
+        {
+            consulta = consulta.Where(x => x.PlayaId == playaUsuario);
+        }
+
+        return await consulta.AnyAsync(cancellationToken);
+    }
+
+    private LimpiezaFotoResponse MapearFoto(LimpiezaFoto foto) => new(
+        foto.Id,
+        Url.Action(nameof(DescargarFoto), "Limpiezas", new { id = foto.FichaLimpiezaId, fotoId = foto.Id }) ?? $"/api/limpiezas/{foto.FichaLimpiezaId}/fotos/{foto.Id}/archivo",
+        foto.CreadoEn,
+        foto.EsEvidencia);
+
+    private static bool EsImagen(IFormFile archivo) =>
+        !string.IsNullOrWhiteSpace(archivo.ContentType)
+        && archivo.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
 }
