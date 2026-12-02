@@ -29,8 +29,12 @@ if (string.IsNullOrWhiteSpace(connectionString))
 static void ConfigurarSqlServerConReintentos(Microsoft.EntityFrameworkCore.Infrastructure.SqlServerDbContextOptionsBuilder sqlOptions) =>
     sqlOptions.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(10), errorNumbersToAdd: null);
 
+// PlayaId, Estado y solicitudes_traslado los crea DbUp (migraciones 0031 y 0032),
+// no una migracion de EF: el snapshot de Identity no los incluye a proposito.
+// Sin ignorar este aviso, MigrateAsync aborta el arranque.
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString, ConfigurarSqlServerConReintentos));
+    options.UseSqlServer(connectionString, ConfigurarSqlServerConReintentos)
+        .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning)));
 
 builder.Services.AddDbContext<DominioDbContext>(options =>
     options.UseSqlServer(connectionString, ConfigurarSqlServerConReintentos));
