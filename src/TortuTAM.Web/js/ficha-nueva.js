@@ -55,7 +55,7 @@
 
   /* ---------------- Catalogos ---------------- */
 
-  function llenarSelect(select, promesa, mapFn, textoVacio){
+  function llenarSelect(select, promesa, mapFn, textoVacio, obtenerPreferido){
     if(!select || !promesa) return;
     select.disabled = true;
     select.innerHTML = '<option value="">Cargando...</option>';
@@ -67,6 +67,7 @@
       });
       select.innerHTML = opciones;
       select.disabled = false;
+      if(modo !== 'editar'){ U.seleccionarPorDefecto(select, obtenerPreferido()); }
     }).catch(function(){
       select.innerHTML = '<option value="">No se pudieron cargar las opciones</option>';
       select.disabled = false;
@@ -83,19 +84,50 @@
     }
     llenarSelect(document.getElementById('f_playa'), catalogos.getPlayas(), function(p){
       return { value: p.id, label: p.nombre };
-    }, 'Selecciona una playa');
+    }, 'Selecciona una playa', function(){ return PREFERIDOS.f_playa(); });
 
     llenarSelect(document.getElementById('f_especie'), catalogos.getEspecies(), function(e){
       return { value: e.codigo, label: e.nombreComun };
-    }, 'Selecciona una especie');
+    }, 'Selecciona una especie', function(){ return PREFERIDOS.f_especie(); });
 
     llenarSelect(document.getElementById('f_accion'), catalogos.getAcciones(), function(a){
       return { value: a.codigo, label: a.descripcion };
-    }, '—');
+    }, '—', function(){ return PREFERIDOS.f_accion(); });
 
     llenarSelect(document.getElementById('f_uso_nido'), catalogos.getUsoNido(), function(u){
       return { value: u.codigo, label: u.descripcion };
-    }, '—');
+    }, '—', function(){ return PREFERIDOS.f_uso_nido(); });
+  }
+
+  /* ---------------- Valores por defecto (solo captura nueva) ---------------- */
+
+  var PREFERIDOS = {
+    f_playa: function(){ return U.playaPorDefecto(); },
+    f_especie: function(){ return 'lk'; },
+    f_accion: function(){ return 3; },
+    f_uso_nido: function(){ return 1; }
+  };
+
+  var selectsRecaptura = ['f_izq_nueva_recap', 'f_der_nueva_recap'].map(function(id){
+    var select = document.getElementById(id);
+    select.addEventListener('change', function(){ delete select.dataset.porDefecto; });
+    return select;
+  });
+
+  function aplicarDefaults(){
+    var fecha = document.getElementById('f_fecha');
+    if(!fecha.value){ fecha.value = U.hoyIso(); }
+    ['f_hora_a', 'f_hora_b', 'f_hora_c'].forEach(function(id){
+      var hora = document.getElementById(id);
+      if(!hora.value){ hora.value = '00:00'; }
+    });
+    U.seleccionarPorDefecto(document.getElementById('f_sexo'), 'H');
+    selectsRecaptura.forEach(function(select){
+      if(U.seleccionarPorDefecto(select, 'N')){ select.dataset.porDefecto = '1'; }
+    });
+    Object.keys(PREFERIDOS).forEach(function(id){
+      U.seleccionarPorDefecto(document.getElementById(id), PREFERIDOS[id]());
+    });
   }
 
   /* ---------------- Selector de posicion ---------------- */
@@ -141,6 +173,7 @@
   var locateBtn = document.getElementById('f_locateBtn');
   var latInput = document.getElementById('f_lat');
   var lngInput = document.getElementById('f_lng');
+  var TEXTO_GEO_DEFECTO = geoStatus.textContent;
 
   function setGeoStatus(mensaje, tipo){
     geoStatus.textContent = mensaje;
@@ -150,8 +183,8 @@
 
   function mensajeErrorGeo(err){
     if(!err) return 'error desconocido';
-    if(err.code === 1) return 'permiso de ubicacion denegado';
-    if(err.code === 2) return 'ubicacion no disponible';
+    if(err.code === 1) return 'permiso de ubicación denegado';
+    if(err.code === 2) return 'ubicación no disponible';
     if(err.code === 3) return 'tiempo de espera agotado';
     return err.message || 'error desconocido';
   }
@@ -159,10 +192,10 @@
   if(locateBtn){
     locateBtn.addEventListener('click', function(){
       if(!navigator.geolocation){
-        setGeoStatus('Este dispositivo no soporta geolocalizacion. Captura las coordenadas manualmente.', 'error');
+        setGeoStatus('Este dispositivo no soporta geolocalización. Captura las coordenadas manualmente.', 'error');
         return;
       }
-      setGeoStatus('Obteniendo ubicacion...');
+      setGeoStatus('Obteniendo ubicación...');
       locateBtn.disabled = true;
       navigator.geolocation.getCurrentPosition(function(pos){
         locateBtn.disabled = false;
@@ -172,10 +205,10 @@
         lngInput.dispatchEvent(new Event('input'));
         clearFieldError('f_lat');
         clearFieldError('f_lng');
-        setGeoStatus('Ubicacion capturada (precision aprox. ' + Math.round(pos.coords.accuracy) + ' m).', 'ok');
+        setGeoStatus('Ubicación capturada (precisión aprox. ' + Math.round(pos.coords.accuracy) + ' m).', 'ok');
       }, function(err){
         locateBtn.disabled = false;
-        setGeoStatus('No se pudo obtener la ubicacion: ' + mensajeErrorGeo(err) + '. Captura las coordenadas manualmente.', 'error');
+        setGeoStatus('No se pudo obtener la ubicación: ' + mensajeErrorGeo(err) + '. Captura las coordenadas manualmente.', 'error');
       }, { enableHighAccuracy: true, timeout: 10000 });
     });
   }
@@ -205,7 +238,7 @@
       var vacio = document.createElement('p');
       vacio.className = 'photo-empty';
       vacio.id = 'fotoEmpty';
-      vacio.innerHTML = iconoFotoVacia() + '<span>Aun no se han agregado fotos.</span>';
+      vacio.innerHTML = iconoFotoVacia() + '<span>Aún no se han agregado fotos.</span>';
       fotoPreview.appendChild(vacio);
       return;
     }
@@ -297,7 +330,7 @@
   function validar(){
     var errores = [];
 
-    if(!val('f_numero')){ errores.push({ id: 'f_numero', mensaje: 'Ingresa el numero de ficha.' }); }
+    if(!val('f_numero')){ errores.push({ id: 'f_numero', mensaje: 'Ingresa el número de ficha.' }); }
     if(!val('f_fecha')){ errores.push({ id: 'f_fecha', mensaje: 'Ingresa la fecha.' }); }
     if(!val('f_playa')){ errores.push({ id: 'f_playa', mensaje: 'Selecciona la playa.' }); }
 
@@ -323,7 +356,9 @@
     var cicatrizInput = document.querySelector('input[name="' + prefijo + '_cicatriz"]:checked');
     var cicatriz = !!cicatrizInput && cicatrizInput.value === 'si';
 
-    if(!pit && !marca && !leyenda && !nuevaORecap && !cicatriz){ return null; }
+    var recapSinElegir = document.getElementById('f_' + prefijo + '_nueva_recap').dataset.porDefecto === '1';
+
+    if(!pit && !marca && !leyenda && (!nuevaORecap || recapSinElegir) && !cicatriz){ return null; }
 
     return {
       aleta: aleta,
@@ -408,9 +443,9 @@
 
   function mensajeErrorGuardado(err){
     if(err && err.status){
-      return err.message || ('el servidor respondio con un error (' + err.status + ').');
+      return err.message || ('el servidor respondió con un error (' + err.status + ').');
     }
-    return 'no se pudo guardar, sin conexion o el servidor no respondio.';
+    return 'no se pudo guardar, sin conexión o el servidor no respondió.';
   }
 
   function esFallaDeRed(err){
@@ -445,6 +480,7 @@
     renderFotos();
     evidencia.limpiar();
     clearAllFieldErrors();
+    aplicarDefaults();
   }
 
   var resetBtn = document.getElementById('resetFormBtn');
@@ -455,7 +491,9 @@
     document.getElementById('f_' + prefijo + '_pit').value = (marca && marca.pit) || '';
     document.getElementById('f_' + prefijo + '_marca').value = (marca && marca.numeroMarca) || '';
     document.getElementById('f_' + prefijo + '_leyenda').value = (marca && marca.leyenda) || '';
-    document.getElementById('f_' + prefijo + '_nueva_recap').value = (marca && marca.nuevaORecap) || '';
+    var recap = document.getElementById('f_' + prefijo + '_nueva_recap');
+    recap.value = (marca && marca.nuevaORecap) || '';
+    delete recap.dataset.porDefecto;
     var esCicatriz = !!(marca && marca.cicatrizMarca);
     var radios = document.querySelectorAll('input[name="' + prefijo + '_cicatriz"]');
     Array.prototype.forEach.call(radios, function(radio){
@@ -503,10 +541,14 @@
     renderFotos();
     clearAllFieldErrors();
     clearStatus();
-    setGeoStatus('Coordenadas cargadas de la ficha. Actualizalas si es necesario.');
+    setGeoStatus('Coordenadas cargadas de la ficha. Actualízalas si es necesario.');
   }
 
   function finalizarEdicion(){
+    if(modo === 'editar'){
+      resetForm();
+      setGeoStatus(TEXTO_GEO_DEFECTO);
+    }
     modo = 'crear';
     fichaEditandoId = null;
     opcionesEdicion = null;
@@ -534,7 +576,7 @@
       opciones.contenedor.appendChild(form);
     }
     submitBtn.textContent = 'Guardar cambios';
-    resetBtn.textContent = 'Cancelar edicion';
+    resetBtn.textContent = 'Cancelar edición';
   }
 
   if(resetBtn){
@@ -554,7 +596,7 @@
     evt.preventDefault();
 
     if(!api){
-      setStatus('No se pudo conectar con la API. Revisa la configuracion antes de guardar.', 'error');
+      setStatus('No se pudo conectar con la API. Revisa la configuración antes de guardar.', 'error');
       return;
     }
 
@@ -586,7 +628,7 @@
           toggleSubmitting(false);
           var avisoEvidencia = U.avisoEvidenciaFallida(resultadoEvidencia);
           if(resultadoFotos.fallidas > 0){
-            setStatus((esEdicion ? 'Ficha actualizada' : 'Ficha ' + payload.numeroFicha + ' guardada') + ', pero ' + resultadoFotos.fallidas + ' foto(s) no se pudieron subir. Intenta agregarlas de nuevo mas adelante.' + avisoEvidencia, 'warning');
+            setStatus((esEdicion ? 'Ficha actualizada' : 'Ficha ' + payload.numeroFicha + ' guardada') + ', pero ' + resultadoFotos.fallidas + ' foto(s) no se pudieron subir. Intenta agregarlas de nuevo más adelante.' + avisoEvidencia, 'warning');
           }else if(avisoEvidencia){
             setStatus('Ficha ' + payload.numeroFicha + ' guardada.' + avisoEvidencia, 'warning');
             if(!esEdicion){ resetForm(); }
@@ -605,10 +647,10 @@
       var syncQueue = window.TortuTAM && window.TortuTAM.syncQueue;
       if(!esEdicion && esFallaDeRed(err) && syncQueue){
         syncQueue.encolar('ficha', payload, fotos, evidencia.obtener()).then(function(){
-          setStatus('Sin conexion: la ficha ' + payload.numeroFicha + ' se guardo en este dispositivo y se sincronizara automaticamente cuando haya señal.', 'warning');
+          setStatus('Sin conexión: la ficha ' + payload.numeroFicha + ' se guardó en este dispositivo y se sincronizará automáticamente cuando haya señal.', 'warning');
           resetForm();
         }).catch(function(){
-          setStatus('No se pudo guardar la ficha ni dejarla lista para sincronizar despues: ' + mensajeErrorGuardado(err), 'error');
+          setStatus('No se pudo guardar la ficha ni dejarla lista para sincronizar después:' + mensajeErrorGuardado(err), 'error');
         });
         return;
       }
@@ -618,6 +660,7 @@
   });
 
   cargarCatalogos();
+  aplicarDefaults();
   renderFotos();
 
   window.TortuTAM = window.TortuTAM || {};

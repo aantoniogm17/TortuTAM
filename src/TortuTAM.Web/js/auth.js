@@ -242,7 +242,7 @@
       showFieldError('login_email', 'Ingresa tu correo.');
       ok = false;
     } else if(!EMAIL_RE.test(email)){
-      showFieldError('login_email', 'Ingresa un correo valido.');
+      showFieldError('login_email', 'Ingresa un correo válido.');
       ok = false;
     }
     if(!val('login_password')){
@@ -265,7 +265,7 @@
       evt.preventDefault();
 
       if(!api){
-        setStatus(loginStatus, 'No se pudo conectar con la API. Revisa la configuracion.', 'error');
+        setStatus(loginStatus, 'No se pudo conectar con la API. Revisa la configuración.', 'error');
         return;
       }
 
@@ -301,9 +301,9 @@
         } else if(err && err.status === 403){
           setStatus(loginStatus, 'Tu cuenta no tiene una playa asignada. Pide a tu coordinador o jefe que te asigne una para poder entrar.', 'error');
         } else if(esFallaDeRed(err)){
-          setStatus(loginStatus, 'No hay conexion con el servidor. Verifica tu conexion e intenta de nuevo.', 'error');
+          setStatus(loginStatus, 'No hay conexión con el servidor. Verifica tu conexión e intenta de nuevo.', 'error');
         } else {
-          setStatus(loginStatus, (err && err.message) || 'No se pudo iniciar sesion. Intenta de nuevo.', 'error');
+          setStatus(loginStatus, (err && err.message) || 'No se pudo iniciar sesión. Intenta de nuevo.', 'error');
         }
       });
     });
@@ -333,7 +333,7 @@
       showFieldError('reg_email', 'Ingresa tu correo.');
       ok = false;
     } else if(!EMAIL_RE.test(email)){
-      showFieldError('reg_email', 'Ingresa un correo valido.');
+      showFieldError('reg_email', 'Ingresa un correo válido.');
       ok = false;
     }
 
@@ -356,7 +356,7 @@
       evt.preventDefault();
 
       if(!api){
-        setStatus(registroStatus, 'No se pudo conectar con la API. Revisa la configuracion.', 'error');
+        setStatus(registroStatus, 'No se pudo conectar con la API. Revisa la configuración.', 'error');
         return;
       }
 
@@ -387,14 +387,14 @@
         registroSubmitBtn.disabled = false;
 
         if(err && err.status === 409){
-          var mensaje = (err.data && err.data.mensaje) || 'Ese correo ya esta registrado.';
+          var mensaje = (err.data && err.data.mensaje) || 'Ese correo ya está registrado.';
           showFieldError('reg_email', mensaje);
           setStatus(registroStatus, mensaje, 'error');
         } else if(err && err.status === 400 && err.data && Array.isArray(err.data.errores) && err.data.errores.length){
           showFieldError('reg_password', 'La contraseña no cumple los requisitos.');
           setStatus(registroStatus, err.data.errores, 'error');
         } else if(esFallaDeRed(err)){
-          setStatus(registroStatus, 'No hay conexion con el servidor. Verifica tu conexion e intenta de nuevo.', 'error');
+          setStatus(registroStatus, 'No hay conexión con el servidor. Verifica tu conexión e intenta de nuevo.', 'error');
         } else {
           setStatus(registroStatus, (err && err.message) || 'No se pudo crear la cuenta. Intenta de nuevo.', 'error');
         }

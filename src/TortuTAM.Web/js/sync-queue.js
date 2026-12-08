@@ -63,7 +63,7 @@
     if(dbPromise){ return dbPromise; }
     dbPromise = new Promise(function(resolve, reject){
       if(!window.indexedDB){
-        reject(new Error('Este navegador no soporta IndexedDB; la cola de sincronizacion offline no esta disponible.'));
+        reject(new Error('Este navegador no soporta IndexedDB; la cola de sincronización offline no está disponible.'));
         return;
       }
       var req = indexedDB.open(DB_NAME, DB_VERSION);
@@ -268,7 +268,7 @@
     }
     if(typeof err.status === 'number' && err.status >= 400 && err.status < 500){
       registro.estado = 'atencion';
-      registro.mensajeError = err.message || ('el servidor respondio con un error (' + err.status + ').');
+      registro.mensajeError = err.message || ('el servidor respondió con un error (' + err.status + ').');
       return guardarRegistro(registro).then(function(){ return 'atencion'; });
     }
     // Errores 5xx u otros inesperados: se tratan como transitorios y se
