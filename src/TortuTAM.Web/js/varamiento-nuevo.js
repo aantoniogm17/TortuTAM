@@ -97,6 +97,10 @@
     }).join('');
   }
 
+  function aplicarPlayaPorDefecto(){
+    U.seleccionarPorDefecto(document.getElementById('v_playa'), U.playaPorDefecto());
+  }
+
   function cargarCatalogos(){
     if(!catalogos){
       var playa = document.getElementById('v_playa');
@@ -106,7 +110,7 @@
     }
     U.llenarSelect(document.getElementById('v_playa'), catalogos.getPlayas(), function(p){
       return { value: p.id, label: p.nombre };
-    }, 'Selecciona un campamento');
+    }, 'Selecciona un campamento').then(aplicarPlayaPorDefecto);
 
     catalogos.getEspecies().then(renderEspecies).catch(function(){
       especieOpciones.innerHTML = '<span class="hint">No se pudieron cargar las especies. Revisa la conexión y recarga la página.</span>';
@@ -352,6 +356,7 @@
     validador.limpiarTodo();
     gps.reiniciar();
     document.getElementById('v_fecha').value = U.hoyIso();
+    aplicarPlayaPorDefecto();
 
     if(conservar){
       document.getElementById('v_playa').value = conservar.playa;
