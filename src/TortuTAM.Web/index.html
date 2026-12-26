@@ -7,8 +7,8 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0C2A27">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <link rel="stylesheet" href="css/tokens.css">
@@ -23,8 +23,9 @@
 <link rel="stylesheet" href="css/altas.css">
 <link rel="stylesheet" href="css/usuarios.css">
 <link rel="stylesheet" href="css/traslados.css">
+<link rel="stylesheet" href="css/institucional.css">
 </head>
-<body>
+<body class="institucional">
 
 <a class="skip-link" href="#main-content">Saltar al contenido</a>
 
@@ -117,10 +118,10 @@
             </div>
             <span class="field-error" id="err_reg_password"></span>
             <ul class="password-requirements" id="reg_passwordHint">
-              <li data-req="len">Minimo 8 caracteres</li>
-              <li data-req="upper">Una mayuscula</li>
-              <li data-req="lower">Una minuscula</li>
-              <li data-req="digit">Un digito</li>
+              <li data-req="len">Mínimo 8 caracteres</li>
+              <li data-req="upper">Una mayúscula</li>
+              <li data-req="lower">Una minúscula</li>
+              <li data-req="digit">Un dígito</li>
             </ul>
           </div>
 
@@ -220,8 +221,8 @@
         <div class="stat-card"><div class="num" id="statNidos">…</div><div class="lbl">Nidos en corral</div></div>
         <div class="stat-card"><div class="num" id="statPromedio">…</div><div class="lbl">Promedio de huevos por nido</div></div>
         <div class="stat-card"><div class="num" id="statLimpiezas">…</div><div class="lbl">Nidos con limpieza registrada</div></div>
-        <div class="stat-card"><div class="num" id="statCrias">…</div><div class="lbl">Crias vivas contabilizadas</div></div>
-        <div class="stat-card"><div class="num" id="statExito">…</div><div class="lbl">Exito de eclosion promedio</div></div>
+        <div class="stat-card"><div class="num" id="statCrias">…</div><div class="lbl">Crías vivas contabilizadas</div></div>
+        <div class="stat-card"><div class="num" id="statExito">…</div><div class="lbl">Éxito de eclosión promedio</div></div>
       </div>
 
       <div class="panel-grid">
@@ -230,7 +231,7 @@
           <div id="panelBarsByPlaya"></div>
         </div>
         <div class="card">
-          <h3>Ultimas fichas capturadas</h3>
+          <h3>Últimas fichas capturadas</h3>
           <div id="panelRecentList"></div>
         </div>
       </div>
@@ -285,7 +286,7 @@
     <section class="view" id="view-nueva" data-view="nueva" aria-labelledby="heading-nueva">
       <div class="view-header">
         <h1 id="heading-nueva">Anidación</h1>
-        <p class="view-subtitle">Ficha de anidacion. Los campos marcados con * son obligatorios.</p>
+        <p class="view-subtitle">Ficha de anidación. Los campos marcados con <span class="req">*</span> son obligatorios.</p>
       </div>
 
       <form id="fichaForm" novalidate>
@@ -294,16 +295,16 @@
           <h3>Datos generales</h3>
           <div class="field-grid">
             <div class="field">
-              <label for="f_numero">No. de ficha *</label>
+              <label for="f_numero">No. de ficha <span class="req">*</span></label>
               <input type="text" id="f_numero" name="f_numero" required aria-describedby="err_f_numero">
-              <span class="field-error" id="err_f_numero"></span>
+              <span class="field-error" id="err_f_numero" role="alert"></span>
             </div>
             <div class="field">
-              <label for="f_playa">Playa *</label>
+              <label for="f_playa">Playa <span class="req">*</span></label>
               <select id="f_playa" name="f_playa" required aria-describedby="err_f_playa">
                 <option value="">Cargando...</option>
               </select>
-              <span class="field-error" id="err_f_playa"></span>
+              <span class="field-error" id="err_f_playa" role="alert"></span>
             </div>
             <div class="field">
               <label for="f_estaca">Estaca</label>
@@ -316,9 +317,9 @@
           </div>
           <div class="field-grid">
             <div class="field">
-              <label for="f_fecha">Fecha *</label>
+              <label for="f_fecha">Fecha <span class="req">*</span></label>
               <input type="date" id="f_fecha" name="f_fecha" required aria-describedby="err_f_fecha">
-              <span class="field-error" id="err_f_fecha"></span>
+              <span class="field-error" id="err_f_fecha" role="alert"></span>
             </div>
             <div class="field">
               <label for="f_especie">Especie</label>
@@ -339,31 +340,31 @@
         </div>
 
         <div class="form-section">
-          <h3>Ubicacion del nido</h3>
+          <h3>Ubicación del nido</h3>
           <div class="locate-row">
             <div class="field">
               <label for="f_lat">Latitud</label>
               <input type="number" step="0.000001" inputmode="decimal" id="f_lat" name="f_lat" placeholder="22.2553" aria-describedby="err_f_lat">
-              <span class="field-error" id="err_f_lat"></span>
+              <span class="field-error" id="err_f_lat" role="alert"></span>
             </div>
             <div class="field">
               <label for="f_lng">Longitud</label>
               <input type="number" step="0.000001" inputmode="decimal" id="f_lng" name="f_lng" placeholder="-97.8611" aria-describedby="err_f_lng">
-              <span class="field-error" id="err_f_lng"></span>
+              <span class="field-error" id="err_f_lng" role="alert"></span>
             </div>
             <button type="button" class="btn ghost" id="f_locateBtn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-              Usar mi ubicacion
+              Usar mi ubicación
             </button>
           </div>
-          <p class="geo-status" id="f_geoStatus">Toca el boton parado junto al nido, o captura las coordenadas manualmente. Obligatorio solo si se registra un PIT en el marcado.</p>
+          <p class="geo-status" id="f_geoStatus">Toca el botón parado junto al nido, o captura las coordenadas manualmente. Obligatorio solo si se registra un PIT en el marcado.</p>
         </div>
 
         <div class="form-section">
-          <h3>Accion, horarios y uso de nido</h3>
+          <h3>Acción, horarios y uso de nido</h3>
           <div class="field-grid">
             <div class="field">
-              <label for="f_accion">Accion</label>
+              <label for="f_accion">Acción</label>
               <select id="f_accion" name="f_accion">
                 <option value="">Cargando...</option>
               </select>
@@ -379,7 +380,7 @@
               <input type="text" id="f_corral" name="f_corral">
             </div>
             <div class="field">
-              <label for="f_numero_nido">Num. nido</label>
+              <label for="f_numero_nido">Núm. nido</label>
               <input type="text" id="f_numero_nido" name="f_numero_nido">
             </div>
           </div>
@@ -412,7 +413,7 @@
             </div>
           </div>
           <div class="field">
-            <label id="posPickerLabel">Posicion (distancia a vegetacion)</label>
+            <label id="posPickerLabel">Posición (distancia a vegetación)</label>
             <div class="pos-picker" id="posPicker" role="group" aria-labelledby="posPickerLabel">
               <button type="button" class="pos-card" data-pos="1" aria-pressed="false">
                 <svg viewBox="0 0 60 34" aria-hidden="true"><path d="M6 26 Q30 30 54 8" stroke="#4C5A54" stroke-width="1.5" fill="none"/><circle cx="10" cy="24" r="4" fill="#12463F"/></svg>
@@ -467,7 +468,7 @@
               <fieldset class="field radio-fieldset">
                 <legend>Cicatriz de marca</legend>
                 <div class="radio-row">
-                  <label><input type="radio" name="izq_cicatriz" value="si"> Si</label>
+                  <label><input type="radio" name="izq_cicatriz" value="si"> Sí</label>
                   <label><input type="radio" name="izq_cicatriz" value="no" checked> No</label>
                 </div>
               </fieldset>
@@ -501,7 +502,7 @@
               <fieldset class="field radio-fieldset">
                 <legend>Cicatriz de marca</legend>
                 <div class="radio-row">
-                  <label><input type="radio" name="der_cicatriz" value="si"> Si</label>
+                  <label><input type="radio" name="der_cicatriz" value="si"> Sí</label>
                   <label><input type="radio" name="der_cicatriz" value="no" checked> No</label>
                 </div>
               </fieldset>
@@ -510,7 +511,7 @@
         </div>
 
         <div class="form-section">
-          <h3>Biometrias del caparazon</h3>
+          <h3>Biometrías del caparazón</h3>
           <div class="bio-diagram">
             <svg viewBox="0 0 180 130" aria-hidden="true">
               <ellipse cx="90" cy="65" rx="55" ry="42" fill="#EDE3CC" stroke="#4C5A54" stroke-width="1.4"/>
@@ -525,13 +526,13 @@
             <div class="bio-diagram-legend">
               <div><span style="background:#C08A32;"></span>Muesca-punta / punta-muesca (largo)</div>
               <div><span style="background:#AE4A30;"></span>Muesca-muesca / ancho</div>
-              <div><span style="background:#12463F;"></span>Puntos de referencia de medicion</div>
+              <div><span style="background:#12463F;"></span>Puntos de referencia de medición</div>
             </div>
           </div>
-          <p class="hint">Medidas estandar tomadas entre muescas (m) y puntas (p) del caparazon, en centimetros.</p>
+          <p class="hint">Medidas estándar tomadas entre muescas (m) y puntas (p) del caparazón, en centímetros.</p>
           <div class="field-grid">
             <div class="field">
-              <label for="f_bio_mp">Muesca-punta mas larga (cm)</label>
+              <label for="f_bio_mp">Muesca-punta más larga (cm)</label>
               <input type="number" step="0.1" inputmode="decimal" id="f_bio_mp" name="f_bio_mp">
             </div>
             <div class="field">
@@ -553,7 +554,7 @@
         </div>
 
         <div class="form-section" id="f_evidenciaSeccion">
-          <h3>Foto de la ficha física (obligatoria)</h3>
+          <h3>Foto de la ficha física <span class="req">*</span></h3>
           <p class="hint">Fotografía la ficha de papel llenada en campo. Si tiene dos páginas, agrega una imagen por página (hasta 4 imágenes).</p>
           <div class="field evidencia-field" id="f_evidencia">
             <div class="photo-picker" id="f_evidenciaPreview"></div>
@@ -564,13 +565,13 @@
             <input type="file" id="f_evidenciaCamara" accept="image/*" capture="environment" class="foto-file-input" tabindex="-1" aria-hidden="true">
             <input type="file" id="f_evidenciaGaleria" accept="image/*" multiple class="foto-file-input" tabindex="-1" aria-hidden="true">
             <span class="hint" id="f_evidenciaContador" aria-live="polite"></span>
-            <span class="field-error" id="err_f_evidencia"></span>
+            <span class="field-error" id="err_f_evidencia" role="alert"></span>
           </div>
         </div>
 
         <div class="form-section">
           <h3>Fotos</h3>
-          <p class="hint">Toma fotos con la camara del celular o elige varias desde la galeria.</p>
+          <p class="hint">Toma fotos con la cámara del celular o elige varias desde la galería.</p>
           <div class="photo-picker" id="fotoPreview"></div>
           <label class="btn ghost" for="f_fotos">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -599,7 +600,7 @@
     <section class="view" id="view-fichas" data-view="fichas" aria-labelledby="heading-fichas">
       <div class="view-header">
         <h1 id="heading-fichas">Fichas</h1>
-        <p class="view-subtitle">Consulta las fichas de anidacion registradas y editalas si es necesario.</p>
+        <p class="view-subtitle">Consulta las fichas de anidación registradas y edítalas si es necesario.</p>
       </div>
 
       <div class="toolbar">
@@ -618,7 +619,7 @@
           </select>
         </div>
         <div class="field toolbar-field grow">
-          <label for="q_accion">Accion</label>
+          <label for="q_accion">Acción</label>
           <select id="q_accion" name="q_accion">
             <option value="">Todas las acciones</option>
           </select>
@@ -650,7 +651,7 @@
               <th>Fecha</th>
               <th>Playa</th>
               <th>Especie</th>
-              <th>Accion</th>
+              <th>Acción</th>
               <th>Huevos</th>
               <th>Corral</th>
               <th><span class="sr-only">Acciones</span></th>
@@ -662,7 +663,7 @@
 
       <div class="empty-state" id="fichasEmptyState" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M20 20l-4.3-4.3"/></svg>
-        <p>No hay fichas que coincidan con la busqueda.</p>
+        <p>No hay fichas que coincidan con la búsqueda.</p>
       </div>
 
       <div class="pagination">
@@ -675,7 +676,7 @@
     <section class="view" id="view-limpieza" data-view="limpieza" aria-labelledby="heading-limpieza">
       <div class="view-header">
         <h1 id="heading-limpieza">Limpieza</h1>
-        <p class="view-subtitle">Exhumacion y exito de eclosion. Los campos marcados con * son obligatorios.</p>
+        <p class="view-subtitle">Exhumación y éxito de eclosión. Los campos marcados con * son obligatorios.</p>
       </div>
 
       <div class="subview-tabs" role="tablist" aria-label="Subvistas de limpieza de nido">
@@ -743,8 +744,8 @@
           </div>
 
           <div class="form-section">
-            <h3>Ubicacion</h3>
-            <p class="hint">La ubicacion del nido es obligatoria en la limpieza, incluso si ya quedo registrada en la ficha de anidacion.</p>
+            <h3>Ubicación</h3>
+            <p class="hint">La ubicación del nido es obligatoria en la limpieza, incluso si ya quedó registrada en la ficha de anidación.</p>
             <div class="locate-row">
               <div class="field">
                 <label for="l_lat">Latitud *</label>
@@ -758,20 +759,20 @@
               </div>
               <button type="button" class="btn ghost" id="l_locateBtn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-                Usar mi ubicacion
+                Usar mi ubicación
               </button>
             </div>
-            <p class="geo-status" id="l_geoStatus">Toca el boton parado junto al nido, o captura las coordenadas manualmente.</p>
+            <p class="geo-status" id="l_geoStatus">Toca el botón parado junto al nido, o captura las coordenadas manualmente.</p>
           </div>
 
           <div class="form-section">
-            <h3>Conteo de crias y huevos</h3>
-            <p class="hint">Captura solo los valores que aparecen en la ficha fisica; deja en blanco lo que no aplique. El total se calcula automaticamente si no lo indicas.</p>
+            <h3>Conteo de crías y huevos</h3>
+            <p class="hint">Captura solo los valores que aparecen en la ficha física; deja en blanco lo que no aplique. El total se calcula automáticamente si no lo indicas.</p>
             <div class="table-scroll">
               <table class="conteo-table">
                 <thead>
                   <tr>
-                    <th scope="col">Categoria</th>
+                    <th scope="col">Categoría</th>
                     <th scope="col">Normales</th>
                     <th scope="col">Albina</th>
                     <th scope="col">Deforme</th>
@@ -780,7 +781,7 @@
                   </tr>
                 </thead>
                 <tbody id="conteoTableBody">
-                  <tr><td colspan="6" class="cell-na">Cargando categorias...</td></tr>
+                  <tr><td colspan="6" class="cell-na">Cargando categorías...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -792,42 +793,42 @@
               <fieldset class="cond-item">
                 <legend class="cond-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="12" r="2"/><circle cx="14" cy="9" r="1.6"/><circle cx="17" cy="14" r="1.4"/><path d="M8 12L2 9M8 12l-4 6M8 12l6-3M14 9l4-3M14 9l3 4M17 14l4 2"/></svg>Hormigas</legend>
                 <div class="chip-radio">
-                  <label><input type="radio" name="l_hormigas" id="l_hormigas_s" value="S"><span>Si</span></label>
+                  <label><input type="radio" name="l_hormigas" id="l_hormigas_s" value="S"><span>Sí</span></label>
                   <label><input type="radio" name="l_hormigas" id="l_hormigas_n" value="N"><span>No</span></label>
                 </div>
               </fieldset>
               <fieldset class="cond-item">
-                <legend class="cond-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v8M12 11c-2 1-3 3-3 6M12 11c2 1 3 3 3 6M12 11c-4 0-6-2-7-5M12 11c4 0 6-2 7-5"/></svg>Raices</legend>
+                <legend class="cond-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v8M12 11c-2 1-3 3-3 6M12 11c2 1 3 3 3 6M12 11c-4 0-6-2-7-5M12 11c4 0 6-2 7-5"/></svg>Raíces</legend>
                 <div class="chip-radio">
-                  <label><input type="radio" name="l_raices" id="l_raices_s" value="S"><span>Si</span></label>
+                  <label><input type="radio" name="l_raices" id="l_raices_s" value="S"><span>Sí</span></label>
                   <label><input type="radio" name="l_raices" id="l_raices_n" value="N"><span>No</span></label>
                 </div>
               </fieldset>
               <fieldset class="cond-item">
                 <legend class="cond-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 16c2-6 4-9 8-9s6 3 8 9"/><circle cx="4" cy="17" r="1.2"/><circle cx="20" cy="17" r="1.2"/></svg>Larvas</legend>
                 <div class="chip-radio">
-                  <label><input type="radio" name="l_larvas" id="l_larvas_s" value="S"><span>Si</span></label>
+                  <label><input type="radio" name="l_larvas" id="l_larvas_s" value="S"><span>Sí</span></label>
                   <label><input type="radio" name="l_larvas" id="l_larvas_n" value="N"><span>No</span></label>
                 </div>
               </fieldset>
               <fieldset class="cond-item">
                 <legend class="cond-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 17l3-8 5-3 5 3 3 8-8 3-8-3z"/></svg>Piedras</legend>
                 <div class="chip-radio">
-                  <label><input type="radio" name="l_piedras" id="l_piedras_s" value="S"><span>Si</span></label>
+                  <label><input type="radio" name="l_piedras" id="l_piedras_s" value="S"><span>Sí</span></label>
                   <label><input type="radio" name="l_piedras" id="l_piedras_n" value="N"><span>No</span></label>
                 </div>
               </fieldset>
               <fieldset class="cond-item">
                 <legend class="cond-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="9" cy="8" rx="2.4" ry="3.2"/><ellipse cx="15" cy="16" rx="2.4" ry="3.2"/></svg>Huellas</legend>
                 <div class="chip-radio">
-                  <label><input type="radio" name="l_huellas" id="l_huellas_s" value="S"><span>Si</span></label>
+                  <label><input type="radio" name="l_huellas" id="l_huellas_s" value="S"><span>Sí</span></label>
                   <label><input type="radio" name="l_huellas" id="l_huellas_n" value="N"><span>No</span></label>
                 </div>
               </fieldset>
               <fieldset class="cond-item">
                 <legend class="cond-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Otros</legend>
                 <div class="chip-radio">
-                  <label><input type="radio" name="l_otros" id="l_otros_s" value="S"><span>Si</span></label>
+                  <label><input type="radio" name="l_otros" id="l_otros_s" value="S"><span>Sí</span></label>
                   <label><input type="radio" name="l_otros" id="l_otros_n" value="N"><span>No</span></label>
                 </div>
               </fieldset>
@@ -910,9 +911,9 @@
                 <th scope="col">Fecha limpieza</th>
                 <th scope="col">Corral</th>
                 <th scope="col">Nido</th>
-                <th scope="col">Crias vivas</th>
+                <th scope="col">Crías vivas</th>
                 <th scope="col">Huevos totales</th>
-                <th scope="col">Exito</th>
+                <th scope="col">Éxito</th>
                 <th scope="col"><span class="sr-only">Acciones</span></th>
               </tr>
             </thead>
@@ -922,7 +923,7 @@
 
         <div class="empty-state" id="lq_emptyState" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="14" rx="7" ry="8"/><path d="M9 8c0-2 1.2-3.4 3-4"/></svg>
-          <p>No hay registros de limpieza que coincidan con la busqueda.</p>
+          <p>No hay registros de limpieza que coincidan con la búsqueda.</p>
         </div>
 
         <div class="pagination">
@@ -1555,7 +1556,7 @@
     <section class="view" id="view-mapa" data-view="mapa" aria-labelledby="heading-mapa">
       <div class="view-header">
         <h1 id="heading-mapa">Mapa de nidos</h1>
-        <p class="view-subtitle">Ubicacion y estatus de limpieza de los nidos con coordenadas registradas.</p>
+        <p class="view-subtitle">Ubicación y estatus de limpieza de los nidos con coordenadas registradas.</p>
       </div>
 
       <div class="status-banner" id="mapaStatus" role="status" aria-live="polite"></div>
@@ -1563,17 +1564,17 @@
       <div class="map-legend" id="mapaLegend">
         <span class="map-legend-item"><span class="legend-dot legend-dot--sin-limpieza"></span>Sin limpieza registrada</span>
         <span class="map-legend-item"><span class="legend-dot legend-dot--sin-conteo"></span>Limpiado, sin conteo</span>
-        <span class="map-legend-item"><span class="legend-dot legend-dot--exito-alto"></span>Limpiado, exito alto (&ge;50%)</span>
-        <span class="map-legend-item"><span class="legend-dot legend-dot--exito-bajo"></span>Limpiado, exito bajo (&lt;50%)</span>
+        <span class="map-legend-item"><span class="legend-dot legend-dot--exito-alto"></span>Limpiado, éxito alto (&ge;50%)</span>
+        <span class="map-legend-item"><span class="legend-dot legend-dot--exito-bajo"></span>Limpiado, éxito bajo (&lt;50%)</span>
         <span class="map-legend-item"><span class="legend-dot legend-dot--sin-coordenadas"></span>Sin coordenadas (no se ubica en el mapa)</span>
       </div>
 
       <div class="map-columns">
         <div class="map-panel">
           <div class="map-canvas-wrap">
-            <div id="mapaNidosCanvas" class="map-canvas" role="application" aria-label="Mapa de ubicacion de nidos"></div>
+            <div id="mapaNidosCanvas" class="map-canvas" role="application" aria-label="Mapa de ubicación de nidos"></div>
             <div class="map-empty-overlay" id="mapaEmptyOverlay" hidden>
-              <p>Ningun nido tiene coordenadas registradas todavia.</p>
+              <p>Ningún nido tiene coordenadas registradas todavía.</p>
             </div>
           </div>
         </div>
@@ -1586,7 +1587,7 @@
           <div class="map-side-list" id="mapaSideList"></div>
           <div class="empty-state" id="mapaEmptyState" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg>
-            <p>Aun no hay nidos registrados.</p>
+            <p>Aún no hay nidos registrados.</p>
           </div>
         </aside>
       </div>

@@ -35,9 +35,9 @@
 
   function mensajeError(err){
     if(err && err.status){
-      return err.message || ('el servidor respondio con un error (' + err.status + ').');
+      return err.message || ('el servidor respondió con un error (' + err.status + ').');
     }
-    return 'sin conexion o el servidor no respondio.';
+    return 'sin conexión o el servidor no respondió.';
   }
 
   function mostrarEstado(mensaje, tipo){
@@ -109,7 +109,7 @@
     lista = lista || [];
     if(!elBars) return;
     if(!lista.length){
-      elBars.innerHTML = '<p class="hint">Aun no hay huevos colectados registrados.</p>';
+      elBars.innerHTML = '<p class="hint">Aún no hay huevos colectados registrados.</p>';
       return;
     }
 
@@ -165,7 +165,7 @@
     lista = lista || [];
     if(!elRecent) return;
     if(!lista.length){
-      elRecent.innerHTML = '<p class="hint">Sin fichas registradas todavia.</p>';
+      elRecent.innerHTML = '<p class="hint">Sin fichas registradas todavía.</p>';
       return;
     }
 
@@ -197,7 +197,7 @@
     marcarSinDatos();
     if(elBars){ elBars.innerHTML = '<p class="hint">No se pudieron cargar los datos.</p>'; }
     if(elRecent){ elRecent.innerHTML = '<p class="hint">No se pudieron cargar los datos.</p>'; }
-    mostrarEstado('No se pudieron cargar las estadisticas: ' + mensajeError(err), 'error');
+    mostrarEstado('No se pudieron cargar las estadísticas:' + mensajeError(err), 'error');
   }
 
   function cargarPanel(){

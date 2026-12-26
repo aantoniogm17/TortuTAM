@@ -50,6 +50,20 @@
 
   /* ---------------- Catalogos (playa, especie, uso de nido) ---------------- */
 
+  var PREFERIDOS = {
+    l_playa: function(){ return U.playaPorDefecto(); },
+    l_especie: function(){ return 'lk'; },
+    l_uso_nido: function(){ return 1; }
+  };
+
+  function aplicarDefaults(){
+    var fecha = document.getElementById('l_fecha_limpieza');
+    if(!fecha.value){ fecha.value = U.hoyIso(); }
+    Object.keys(PREFERIDOS).forEach(function(id){
+      U.seleccionarPorDefecto(document.getElementById(id), PREFERIDOS[id]());
+    });
+  }
+
   function llenarSelect(select, promesa, mapFn, textoVacio){
     if(!select || !promesa) return;
     select.disabled = true;
@@ -62,6 +76,7 @@
       });
       select.innerHTML = opciones;
       select.disabled = false;
+      U.seleccionarPorDefecto(select, PREFERIDOS[select.id]());
     }).catch(function(){
       select.innerHTML = '<option value="">No se pudieron cargar las opciones</option>';
       select.disabled = false;
@@ -183,7 +198,7 @@
       var td = document.createElement('td');
       td.colSpan = 6;
       td.className = 'cell-na';
-      td.textContent = 'No se pudieron cargar las categorias de conteo.';
+      td.textContent = 'No se pudieron cargar las categorías de conteo.';
       tr.appendChild(td);
       conteoTableBody.appendChild(tr);
       return;
@@ -291,7 +306,7 @@
           if(numeroHint){ numeroHint.textContent = 'Ficha encontrada y vinculada.'; numeroHint.className = 'hint is-ok'; }
         }else if(elementos.length === 0){
           if(numeroHint){
-            numeroHint.textContent = 'No se encontro una ficha con ese numero; se guardara solo con el numero capturado.';
+            numeroHint.textContent = 'No se encontró una ficha con ese número; se guardará solo con el número capturado.';
             numeroHint.className = 'hint';
           }
         }
@@ -307,7 +322,7 @@
   var locateBtn = document.getElementById('l_locateBtn');
   var latInput = document.getElementById('l_lat');
   var lngInput = document.getElementById('l_lng');
-  var TEXTO_GEO_DEFECTO = 'Toca el boton parado junto al nido, o captura las coordenadas manualmente.';
+  var TEXTO_GEO_DEFECTO = 'Toca el botón parado junto al nido, o captura las coordenadas manualmente.';
 
   function setGeoStatus(mensaje, tipo){
     geoStatus.textContent = mensaje;
@@ -317,8 +332,8 @@
 
   function mensajeErrorGeo(err){
     if(!err) return 'error desconocido';
-    if(err.code === 1) return 'permiso de ubicacion denegado';
-    if(err.code === 2) return 'ubicacion no disponible';
+    if(err.code === 1) return 'permiso de ubicación denegado';
+    if(err.code === 2) return 'ubicación no disponible';
     if(err.code === 3) return 'tiempo de espera agotado';
     return err.message || 'error desconocido';
   }
@@ -326,10 +341,10 @@
   if(locateBtn){
     locateBtn.addEventListener('click', function(){
       if(!navigator.geolocation){
-        setGeoStatus('Este dispositivo no soporta geolocalizacion. Captura las coordenadas manualmente.', 'error');
+        setGeoStatus('Este dispositivo no soporta geolocalización. Captura las coordenadas manualmente.', 'error');
         return;
       }
-      setGeoStatus('Obteniendo ubicacion...');
+      setGeoStatus('Obteniendo ubicación...');
       locateBtn.disabled = true;
       navigator.geolocation.getCurrentPosition(function(pos){
         locateBtn.disabled = false;
@@ -339,10 +354,10 @@
         lngInput.dispatchEvent(new Event('input'));
         clearFieldError('l_lat');
         clearFieldError('l_lng');
-        setGeoStatus('Ubicacion capturada (precision aprox. ' + Math.round(pos.coords.accuracy) + ' m).', 'ok');
+        setGeoStatus('Ubicación capturada (precisión aprox. ' + Math.round(pos.coords.accuracy) + ' m).', 'ok');
       }, function(err){
         locateBtn.disabled = false;
-        setGeoStatus('No se pudo obtener la ubicacion: ' + mensajeErrorGeo(err) + '. Captura las coordenadas manualmente.', 'error');
+        setGeoStatus('No se pudo obtener la ubicación: ' + mensajeErrorGeo(err) + '. Captura las coordenadas manualmente.', 'error');
       }, { enableHighAccuracy: true, timeout: 10000 });
     });
   }
@@ -390,7 +405,7 @@
 
   function validar(){
     var errores = [];
-    if(!val('l_numero')){ errores.push({ id: 'l_numero', mensaje: 'Ingresa el numero de ficha.' }); }
+    if(!val('l_numero')){ errores.push({ id: 'l_numero', mensaje: 'Ingresa el número de ficha.' }); }
     if(!val('l_fecha_limpieza')){ errores.push({ id: 'l_fecha_limpieza', mensaje: 'Ingresa la fecha de limpieza.' }); }
     if(!val('l_lat')){ errores.push({ id: 'l_lat', mensaje: 'La latitud es obligatoria.' }); }
     if(!val('l_lng')){ errores.push({ id: 'l_lng', mensaje: 'La longitud es obligatoria.' }); }
@@ -447,9 +462,9 @@
 
   function mensajeErrorGuardado(err){
     if(err && err.status){
-      return err.message || ('el servidor respondio con un error (' + err.status + ').');
+      return err.message || ('el servidor respondió con un error (' + err.status + ').');
     }
-    return 'no se pudo guardar, sin conexion o el servidor no respondio.';
+    return 'no se pudo guardar, sin conexión o el servidor no respondió.';
   }
 
   function esFallaDeRed(err){
@@ -466,6 +481,7 @@
     clearAllFieldErrors();
     evidencia.limpiar();
     setGeoStatus(TEXTO_GEO_DEFECTO);
+    aplicarDefaults();
   }
 
   var resetBtn = document.getElementById('resetLimpiezaBtn');
@@ -482,7 +498,7 @@
     evt.preventDefault();
 
     if(!api){
-      setStatus('No se pudo conectar con la API. Revisa la configuracion antes de guardar.', 'error');
+      setStatus('No se pudo conectar con la API. Revisa la configuración antes de guardar.', 'error');
       return;
     }
 
@@ -523,10 +539,10 @@
       var syncQueue = window.TortuTAM && window.TortuTAM.syncQueue;
       if(esFallaDeRed(err) && syncQueue){
         syncQueue.encolar('limpieza', payload, [], archivosEvidencia).then(function(){
-          setStatus('Sin conexion: la limpieza de la ficha ' + payload.numeroFicha + ' se guardo en este dispositivo y se sincronizara automaticamente cuando haya señal.', 'warning');
+          setStatus('Sin conexión: la limpieza de la ficha ' + payload.numeroFicha + ' se guardó en este dispositivo y se sincronizará automáticamente cuando haya señal.', 'warning');
           resetForm();
         }).catch(function(){
-          setStatus('No se pudo guardar la limpieza ni dejarla lista para sincronizar despues: ' + mensajeErrorGuardado(err), 'error');
+          setStatus('No se pudo guardar la limpieza ni dejarla lista para sincronizar después:' + mensajeErrorGuardado(err), 'error');
         });
         return;
       }
@@ -536,5 +552,6 @@
   });
 
   cargarCatalogos();
+  aplicarDefaults();
   cargarCategoriasConteo();
 })();

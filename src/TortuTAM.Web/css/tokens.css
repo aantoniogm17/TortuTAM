@@ -22,8 +22,8 @@
   --line:#D8CDAE;
   --radius-card:3px;
 
-  --font-display:'Fraunces', serif;
-  --font-body:'Work Sans', sans-serif;
+  --font-display:'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-body:'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 
   --sidebar-width:230px;
 

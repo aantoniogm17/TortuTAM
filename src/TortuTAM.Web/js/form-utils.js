@@ -281,6 +281,20 @@
     });
   }
 
+  function seleccionarPorDefecto(select, preferido){
+    if(!select || select.value !== ''){ return false; }
+    var reales = Array.prototype.filter.call(select.options, function(op){ return op.value !== ''; });
+    if(!reales.length){ return false; }
+    var elegida = reales.filter(function(op){ return op.value === String(preferido); })[0] || reales[0];
+    select.value = elegida.value;
+    return true;
+  }
+
+  function playaPorDefecto(){
+    var permisos = window.TortuTAM && window.TortuTAM.permisos;
+    return permisos ? permisos.playaId() : null;
+  }
+
   function etiquetaEspecie(e){
     if(!e){ return '—'; }
     var codigo = String(e.codigo || '');
@@ -822,6 +836,8 @@
     actualizarCondicionales: actualizarCondicionales,
     conectarFormulario: conectarFormulario,
     llenarSelect: llenarSelect,
+    seleccionarPorDefecto: seleccionarPorDefecto,
+    playaPorDefecto: playaPorDefecto,
     etiquetaEspecie: etiquetaEspecie,
     conectarGps: conectarGps,
     conectarCoordenadasFoto: conectarCoordenadasFoto,

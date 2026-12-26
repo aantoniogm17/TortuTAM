@@ -87,7 +87,7 @@
              data && /traslado/i.test(String(data.mensaje || data.title || ''))){
             cerrarSesionVencida();
           }
-          var mensaje = (data && (data.mensaje || data.title)) || ('El servidor respondio con un error (' + response.status + ').');
+          var mensaje = (data && (data.mensaje || data.title)) || ('El servidor respondió con un error (' + response.status + ').');
           var error = new Error(mensaje);
           error.status = response.status;
           error.data = data;

@@ -32,9 +32,9 @@
 
   function mensajeError(err){
     if(err && err.status){
-      return err.message || ('el servidor respondio con un error (' + err.status + ').');
+      return err.message || ('el servidor respondió con un error (' + err.status + ').');
     }
-    return 'sin conexion o el servidor no respondio.';
+    return 'sin conexión o el servidor no respondió.';
   }
 
   function val(id){
@@ -125,7 +125,7 @@
   }
 
   function textoSiNo(valor){
-    if(valor === 'S'){ return 'Si'; }
+    if(valor === 'S'){ return 'Sí'; }
     if(valor === 'N'){ return 'No'; }
     return '—';
   }
@@ -179,7 +179,7 @@
   function actualizarPaginacion(){
     var totalPaginas = totalRegistros > 0 ? Math.ceil(totalRegistros / TAMANO_PAGINA) : 1;
     if(pageInfo){
-      pageInfo.textContent = 'Pagina ' + paginaActual + ' de ' + totalPaginas + ' (' + totalRegistros + ' registro' + (totalRegistros === 1 ? '' : 's') + ')';
+      pageInfo.textContent = 'Página ' + paginaActual + ' de ' + totalPaginas + ' (' + totalRegistros + ' registro' + (totalRegistros === 1 ? '' : 's') + ')';
     }
     if(prevBtn){ prevBtn.disabled = paginaActual <= 1; }
     if(nextBtn){ nextBtn.disabled = paginaActual >= totalPaginas; }
@@ -353,7 +353,7 @@
         + '</tr>';
     }).join('');
     return '<div class="table-scroll"><table class="conteo-table">'
-      + '<thead><tr><th scope="col">Categoria</th><th scope="col">Normales</th><th scope="col">Albina</th><th scope="col">Deforme</th><th scope="col">Albinas y deformes</th><th scope="col">Total</th></tr></thead>'
+      + '<thead><tr><th scope="col">Categoría</th><th scope="col">Normales</th><th scope="col">Albina</th><th scope="col">Deforme</th><th scope="col">Albinas y deformes</th><th scope="col">Total</th></tr></thead>'
       + '<tbody>' + filas + '</tbody></table></div>';
   }
 
@@ -380,16 +380,16 @@
       + kv('Fecha de limpieza', formatFecha(detalle.fechaLimpieza))
       + '</div></div>';
 
-    html += '<div class="detail-block"><h4>Ubicacion</h4><div class="kv-grid">'
+    html += '<div class="detail-block"><h4>Ubicación</h4><div class="kv-grid">'
       + kv('Latitud', detalle.latitud)
       + kv('Longitud', detalle.longitud)
       + '</div></div>';
 
-    html += '<div class="detail-block"><h4>Conteo de crias y huevos</h4>' + construirTablaConteo(detalle.conteos) + '</div>';
+    html += '<div class="detail-block"><h4>Conteo de crías y huevos</h4>' + construirTablaConteo(detalle.conteos) + '</div>';
 
     html += '<div class="detail-block"><h4>Condiciones del nido</h4><div class="kv-grid">'
       + kv('Hormigas', textoSiNo(detalle.hormigas))
-      + kv('Raices', textoSiNo(detalle.raices))
+      + kv('Raíces',textoSiNo(detalle.raices))
       + kv('Larvas', textoSiNo(detalle.larvas))
       + kv('Piedras', textoSiNo(detalle.piedras))
       + kv('Huellas', textoSiNo(detalle.huellas))

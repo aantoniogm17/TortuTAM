@@ -54,9 +54,9 @@
 
   function mensajeError(err){
     if(err && err.status){
-      return err.message || ('el servidor respondio con un error (' + err.status + ').');
+      return err.message || ('el servidor respondió con un error (' + err.status + ').');
     }
-    return 'sin conexion o el servidor no respondio.';
+    return 'sin conexión o el servidor no respondió.';
   }
 
   function formatFecha(iso){
@@ -179,7 +179,7 @@
   function actualizarPaginacion(){
     var totalPaginas = totalRegistros > 0 ? Math.ceil(totalRegistros / TAMANO_PAGINA) : 1;
     if(pageInfo){
-      pageInfo.textContent = 'Pagina ' + paginaActual + ' de ' + totalPaginas + ' (' + totalRegistros + ' ficha' + (totalRegistros === 1 ? '' : 's') + ')';
+      pageInfo.textContent = 'Página ' + paginaActual + ' de ' + totalPaginas + ' (' + totalRegistros + ' ficha' + (totalRegistros === 1 ? '' : 's') + ')';
     }
     if(prevBtn){ prevBtn.disabled = paginaActual <= 1; }
     if(nextBtn){ nextBtn.disabled = paginaActual >= totalPaginas; }
@@ -378,8 +378,8 @@
         + kv('Marca', m.numeroMarca)
         + kv('Leyenda', m.leyenda)
         + kv('Nueva o recaptura', m.nuevaORecap ? (NUEVA_RECAP[m.nuevaORecap] || m.nuevaORecap) : '')
-        + kv('Cicatriz de marca', m.cicatrizMarca ? 'Si' : 'No')
-        + kv('Verifico', m.verifico ? 'Si' : 'No')
+        + kv('Cicatriz de marca', m.cicatrizMarca ? 'Sí' : 'No')
+        + kv('Verificó', m.verifico ? 'Sí' : 'No')
         + '</div></div>';
     });
     return html;
@@ -406,16 +406,16 @@
       + kv('Formuló', detalle.formulo)
       + '</div></div>';
 
-    html += '<div class="detail-block"><h4>Ubicacion del nido</h4><div class="kv-grid">'
+    html += '<div class="detail-block"><h4>Ubicación del nido</h4><div class="kv-grid">'
       + kv('Latitud', detalle.latitud)
       + kv('Longitud', detalle.longitud)
       + '</div></div>';
 
-    html += '<div class="detail-block"><h4>Accion, horarios y uso de nido</h4><div class="kv-grid">'
-      + kv('Accion', nombreAccion(detalle.accionCodigo))
+    html += '<div class="detail-block"><h4>Acción, horarios y uso de nido</h4><div class="kv-grid">'
+      + kv('Acción',nombreAccion(detalle.accionCodigo))
       + kv('Uso de nido', nombreUsoNido(detalle.usoNidoCodigo))
       + kv('Corral', detalle.corral)
-      + kv('Num. nido', detalle.numeroNido)
+      + kv('Núm. nido',detalle.numeroNido)
       + kv('Hora A (arribo)', detalle.horaA)
       + kv('Hora B (colecta)', detalle.horaBColecta)
       + kv('Hora C (siembra)', detalle.horaCSiembra)
@@ -424,13 +424,13 @@
     html += '<div class="detail-block"><h4>Huevos</h4><div class="kv-grid">'
       + kv('Huevos colectados', detalle.huevosColectados)
       + kv('Huevos rotos', detalle.huevosRotos)
-      + kv('Posicion', (detalle.posicionCodigo !== null && detalle.posicionCodigo !== undefined && detalle.posicionCodigo !== '') ? (POSICIONES[String(detalle.posicionCodigo)] || detalle.posicionCodigo) : '')
+      + kv('Posición',(detalle.posicionCodigo !== null && detalle.posicionCodigo !== undefined && detalle.posicionCodigo !== '') ? (POSICIONES[String(detalle.posicionCodigo)] || detalle.posicionCodigo) : '')
       + '</div></div>';
 
     html += construirBloqueMarcado(detalle.marcas);
 
-    html += '<div class="detail-block"><h4>Biometrias del caparazon</h4><div class="kv-grid">'
-      + kv('Muesca-punta mas larga (cm)', detalle.bioMuescaPuntaLargaCm)
+    html += '<div class="detail-block"><h4>Biometrías del caparazón</h4><div class="kv-grid">'
+      + kv('Muesca-punta más larga (cm)', detalle.bioMuescaPuntaLargaCm)
       + kv('Punta-muesca (cm)', detalle.bioPuntaMuescaCm)
       + kv('Muesca-muesca (cm)', detalle.bioMuescaMuescaCm)
       + kv('Ancho (cm)', detalle.bioAnchoCm)
@@ -472,7 +472,7 @@
   function mostrarEdicion(detalle){
     if(!fichaFormApi){
       drawerTitle.textContent = 'Ficha ' + (detalle.numeroFicha || '');
-      drawerBody.innerHTML = construirEstadoError('No se pudo cargar el formulario de edicion.');
+      drawerBody.innerHTML = construirEstadoError('No se pudo cargar el formulario de edición.');
       return;
     }
     drawerTitle.textContent = 'Editar ficha ' + (detalle.numeroFicha || '');

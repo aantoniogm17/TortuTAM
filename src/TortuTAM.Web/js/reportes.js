@@ -43,9 +43,9 @@
 
   function mensajeError(err){
     if(err && err.status){
-      return err.message || ('el servidor respondio con un error (' + err.status + ').');
+      return err.message || ('el servidor respondió con un error (' + err.status + ').');
     }
-    return 'sin conexion o el servidor no respondio.';
+    return 'sin conexión o el servidor no respondió.';
   }
 
   function mostrarEstado(mensaje, tipo){
@@ -308,7 +308,7 @@
     promesa.then(function(){
       mostrarEstado('Reporte copiado al portapapeles.', 'success');
     }).catch(function(){
-      mostrarEstado('No se pudo copiar. Selecciona el texto y copialo manualmente.', 'error');
+      mostrarEstado('No se pudo copiar. Selecciona el texto y cópialo manualmente.', 'error');
     });
   }
 
@@ -331,7 +331,7 @@
       generarPdf(ultimo.datos);
       mostrarEstado('PDF generado.', 'success');
     }).catch(function(){
-      mostrarEstado('No se pudo generar el PDF: no se cargaron las librerias (revisa tu conexion).', 'error');
+      mostrarEstado('No se pudo generar el PDF: no se cargaron las librerías (revisa tu conexión).', 'error');
     }).then(function(){
       elDescargar.disabled = false;
     });

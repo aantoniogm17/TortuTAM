@@ -35,8 +35,8 @@
     sin_coordenadas: { etiqueta: 'Sin coordenadas', token: null, claseDot: 'legend-dot--sin-coordenadas', claseLista: 'is-sin-coordenadas' },
     sin_limpieza: { etiqueta: 'Sin limpieza registrada', token: '--amber', claseDot: 'legend-dot--sin-limpieza', claseLista: 'is-sin-limpieza' },
     limpiado_sin_conteo: { etiqueta: 'Limpiado, sin conteo', token: '--ink-soft', claseDot: 'legend-dot--sin-conteo', claseLista: 'is-sin-conteo' },
-    limpiado_exito_alto: { etiqueta: 'Limpiado, exito alto', token: '--ocean-mid', claseDot: 'legend-dot--exito-alto', claseLista: 'is-exito-alto' },
-    limpiado_exito_bajo: { etiqueta: 'Limpiado, exito bajo', token: '--coral', claseDot: 'legend-dot--exito-bajo', claseLista: 'is-exito-bajo' }
+    limpiado_exito_alto: { etiqueta: 'Limpiado, éxito alto', token: '--ocean-mid', claseDot: 'legend-dot--exito-alto', claseLista: 'is-exito-alto' },
+    limpiado_exito_bajo: { etiqueta: 'Limpiado, éxito bajo', token: '--coral', claseDot: 'legend-dot--exito-bajo', claseLista: 'is-exito-bajo' }
   };
   var ESTATUS_DEFECTO = { etiqueta: 'Sin estatus', token: '--ink-soft', claseDot: 'legend-dot--sin-conteo', claseLista: '' };
 
@@ -158,9 +158,9 @@
 
   function mensajeError(err){
     if(err && err.status){
-      return err.message || ('el servidor respondio con un error (' + err.status + ').');
+      return err.message || ('el servidor respondió con un error (' + err.status + ').');
     }
-    return 'sin conexion o el servidor no respondio.';
+    return 'sin conexión o el servidor no respondió.';
   }
 
   function formatFecha(iso){
@@ -190,7 +190,7 @@
     html += filaPopup('Fecha', formatFecha(nido.fecha));
     html += filaPopup('Estatus', meta.etiqueta);
     var porcentaje = formatPorcentaje(nido.porcentajeEclosion);
-    if(porcentaje){ html += filaPopup('Exito de eclosion', porcentaje); }
+    if(porcentaje){ html += filaPopup('Éxito de eclosión',porcentaje); }
     return html;
   }
 
