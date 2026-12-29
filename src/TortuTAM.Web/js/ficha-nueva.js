@@ -481,6 +481,7 @@
     evidencia.limpiar();
     clearAllFieldErrors();
     aplicarDefaults();
+    if(progreso){ progreso.reiniciar(); }
   }
 
   var resetBtn = document.getElementById('resetFormBtn');
@@ -662,6 +663,28 @@
   cargarCatalogos();
   aplicarDefaults();
   renderFotos();
+
+  /* ---------------- Avance por secciones (issue #78) ---------------- */
+
+  var progreso = null;
+  var formProgress = window.TortuTAM && window.TortuTAM.formProgress;
+  if(formProgress){
+    var seccionesFicha = Array.prototype.slice.call(form.querySelectorAll(':scope > .form-section'));
+    progreso = formProgress.crear({
+      form: form,
+      nav: document.getElementById('fichaProgreso'),
+      secciones: seccionesFicha.map(function(el){
+        if(el.querySelector('#f_lat')){
+          /* Ubicación: obligatoria solo si se capturó un PIT. */
+          return { el: el, obligatoria: tienePit, completa: function(){ return !!(val('f_lat') && val('f_lng')); } };
+        }
+        if(el === evidenciaSeccion){
+          return { el: el, obligatoria: function(){ return modo !== 'editar'; }, completa: function(){ return evidencia.cantidad() > 0; } };
+        }
+        return { el: el, obligatoria: !!el.querySelector('[required]') };
+      })
+    });
+  }
 
   window.TortuTAM = window.TortuTAM || {};
   window.TortuTAM.fichaForm = {

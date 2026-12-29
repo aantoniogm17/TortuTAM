@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="css/usuarios.css">
 <link rel="stylesheet" href="css/traslados.css">
 <link rel="stylesheet" href="css/institucional.css">
+<link rel="stylesheet" href="css/form-progress.css">
 <!-- auth.css va al final: la pantalla de acceso tiene paleta propia y
      debe ganar sobre los estilos genericos de institucional.css. -->
 <link rel="stylesheet" href="css/auth.css">
@@ -319,6 +320,8 @@
         <p class="view-subtitle">Ficha de anidación. Los campos marcados con <span class="req">*</span> son obligatorios.</p>
       </div>
 
+      <div class="form-con-progreso">
+        <nav class="form-progress" id="fichaProgreso" aria-label="Avance de la ficha"></nav>
       <form id="fichaForm" novalidate>
 
         <div class="form-section">
@@ -625,6 +628,7 @@
           <button type="submit" class="btn" id="guardarFichaBtn">Guardar ficha</button>
         </div>
       </form>
+      </div>
     </section>
 
     <section class="view" id="view-fichas" data-view="fichas" aria-labelledby="heading-fichas">
@@ -1839,6 +1843,7 @@
 <script src="js/catalogos.js" defer></script>
 <script src="js/exif-gps.js" defer></script>
 <script src="js/form-utils.js" defer></script>
+<script src="js/form-progress.js" defer></script>
 <script src="js/codigos-campo.js" defer></script>
 <script src="js/ficha-nueva.js" defer></script>
 <script src="js/fichas.js" defer></script>
