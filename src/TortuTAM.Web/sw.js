@@ -25,7 +25,7 @@
   deploy real, a partir del commit, para no depender de que alguien la suba
   a mano.
 */
-var CACHE_VERSION = 'v28';
+var CACHE_VERSION = 'v29';
 var CACHE_NAME = 'tortutam-shell-' + CACHE_VERSION;
 
 var APP_SHELL = [
@@ -85,7 +85,9 @@ self.addEventListener('install', function(event){
       // o un problema puntual con un asset no deje al service worker sin
       // instalar y a la app sin ningun soporte offline.
       return Promise.all(APP_SHELL.map(function(recurso){
-        return cache.add(recurso).catch(function(){
+        // cache:'reload' evita que el precache tome una copia vieja de la
+        // cache HTTP del navegador (nginx no envia Cache-Control).
+        return cache.add(new Request(recurso, { cache: 'reload' })).catch(function(){
           /* recurso no disponible al instalar: se ignora, el resto del
              app shell sigue cacheandose. */
         });
@@ -118,8 +120,16 @@ self.addEventListener('fetch', function(event){
   if(url.origin !== self.location.origin){ return; }
   if(url.pathname.indexOf('/api/') !== -1){ return; }
 
+  // cache:'no-cache' obliga a revalidar con el servidor (ETag/304) en vez
+  // de reutilizar una copia heuristica de la cache HTTP, que dejaba a los
+  // usuarios con archivos viejos tras un despliegue. Una navegacion no
+  // acepta opciones sobre su Request, por eso se rearma desde la URL.
+  var peticionRed = request.mode === 'navigate'
+    ? new Request(request.url, { cache: 'no-cache', credentials: 'same-origin' })
+    : new Request(request, { cache: 'no-cache' });
+
   event.respondWith(
-    fetch(request).then(function(respuestaRed){
+    fetch(peticionRed).then(function(respuestaRed){
       // Respuesta de red exitosa: se usa tal cual. Solo se refresca la
       // copia en cache si la respuesta es valida (2xx) -- un 404/500 no
       // debe quedar cacheado como si fuera el recurso real.
