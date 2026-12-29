@@ -158,17 +158,33 @@
     var tr = document.createElement('tr');
     tr.dataset.categoria = cat.codigo;
 
+    /* El flex va en un div interno: con display:flex en el <td> la celda
+       deja de comportarse como celda y las filas se desalinean. */
     var tdNombre = document.createElement('td');
-    tdNombre.className = 'cat-name';
-    var span = document.createElement('span');
-    span.textContent = cat.descripcion || cat.codigo;
-    tdNombre.appendChild(span);
+    var nombre = document.createElement('div');
+    nombre.className = 'cat-name';
+    /* "Crías eclosionando · Muertas": lo que cambia de fila a fila
+       ("Muertas") es el título y lo que se repite ("Crías eclosionando")
+       queda como subtítulo debajo. */
+    var descripcion = cat.descripcion || cat.codigo;
+    var partes = String(descripcion).split(' · ');
+    var titulo = document.createElement('span');
+    titulo.className = 'cat-titulo';
+    titulo.textContent = partes.length > 1 ? partes.slice(1).join(' · ') : descripcion;
+    nombre.appendChild(titulo);
+    if(partes.length > 1){
+      var subtitulo = document.createElement('span');
+      subtitulo.className = 'cat-subtitulo';
+      subtitulo.textContent = partes[0];
+      nombre.appendChild(subtitulo);
+    }
     if(cat.soloTotal){
       var nota = document.createElement('span');
       nota.className = 'cat-note';
       nota.textContent = 'Solo total';
-      tdNombre.appendChild(nota);
+      nombre.appendChild(nota);
     }
+    tdNombre.appendChild(nombre);
     tr.appendChild(tdNombre);
 
     ['normales', 'albina', 'deforme', 'albinasDeformes'].forEach(function(campo){

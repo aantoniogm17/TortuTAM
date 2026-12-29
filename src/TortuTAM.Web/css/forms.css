@@ -157,10 +157,15 @@ fieldset.field legend{padding:0; margin-bottom:4px;}
 
 /* ---------- Tabla de conteo (Limpieza de nido) ---------- */
 .conteo-table th:first-child,
-.conteo-table td:first-child{text-align:left; min-width:180px;}
+.conteo-table td:first-child{text-align:left; min-width:180px; width:30%;}
+/* El título largo ("Sin desarrollo embrionario…") baja de línea en vez de
+   ensanchar la columna y empujar "Total" fuera de vista. */
+.conteo-table td:first-child{white-space:normal;}
 .conteo-table th:not(:first-child),
 .conteo-table td:not(:first-child){text-align:center; min-width:96px;}
 .conteo-table .cat-name{display:flex; flex-direction:column; gap:2px;}
+.conteo-table .cat-titulo{font-weight:600; color:var(--ink);}
+.conteo-table .cat-subtitulo{font-size:13px; color:var(--ink-soft);}
 .conteo-table .cat-note{font-size:10.5px; color:var(--ink-soft); font-weight:400;}
 .conteo-table .cell-na{color:var(--ink-soft);}
 .conteo-table input{
