@@ -1,6 +1,6 @@
 /*
   Secciones numeradas y avance de formularios largos (issue #78). Lo arma
-  js/form-progress.js; por ahora solo en Anidación (.form-con-progreso).
+  js/form-progress.js; en Anidación y Limpieza (.form-con-progreso).
   Se carga después de institucional.css para devolverle a .form-section el
   contenedor que allá se le quita.
 */
@@ -200,7 +200,8 @@
 
 /* ---------- Escritorio: índice lateral fijo ---------- */
 @media (min-width:981px){
-  .institucional #view-nueva{max-width:1320px;}
+  .institucional #view-nueva,
+  .institucional #view-limpieza{max-width:1320px;}
   .form-con-progreso{
     grid-template-columns:minmax(0, 1fr) 250px;
     align-items:start;

@@ -482,6 +482,7 @@
     evidencia.limpiar();
     setGeoStatus(TEXTO_GEO_DEFECTO);
     aplicarDefaults();
+    if(progreso){ progreso.reiniciar(); }
   }
 
   var resetBtn = document.getElementById('resetLimpiezaBtn');
@@ -554,4 +555,35 @@
   cargarCatalogos();
   aplicarDefaults();
   cargarCategoriasConteo();
+
+  /* ---------------- Avance por secciones (issue #78) ---------------- */
+
+  var progreso = null;
+  var formProgress = window.TortuTAM && window.TortuTAM.formProgress;
+  if(formProgress){
+    var seccionesLimpieza = Array.prototype.slice.call(form.querySelectorAll(':scope > .form-section'));
+    progreso = formProgress.crear({
+      form: form,
+      nav: document.getElementById('limpiezaProgreso'),
+      secciones: seccionesLimpieza.map(function(el){
+        if(el.contains(conteoTableBody)){
+          /* Conteo: solo se capturan las categorías que vienen en la ficha
+             física, así que basta con un valor para darla por completa. */
+          return { el: el, obligatoria: false, completa: function(){
+            return Array.prototype.some.call(conteoTableBody.querySelectorAll('input'), function(i){ return i.value !== ''; });
+          } };
+        }
+        if(el.querySelector('input[name="l_hormigas"]')){
+          /* Condiciones: completa cuando las seis tienen Sí o No. */
+          return { el: el, obligatoria: false, completa: function(){
+            return condiciones.every(function(nombre){ return radioVal(nombre) !== ''; });
+          } };
+        }
+        if(el.contains(document.getElementById('l_evidencia'))){
+          return { el: el, obligatoria: true, completa: function(){ return evidencia.cantidad() > 0; } };
+        }
+        return { el: el, obligatoria: !!el.querySelector('[required]') };
+      })
+    });
+  }
 })();

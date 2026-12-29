@@ -725,6 +725,8 @@
       </div>
 
       <div id="sub-limpieza-nueva" role="tabpanel" aria-labelledby="tabLimpiezaNueva">
+        <div class="form-con-progreso">
+        <nav class="form-progress" id="limpiezaProgreso" aria-label="Avance de la limpieza"></nav>
         <form id="limpiezaForm" novalidate>
           <input type="hidden" id="l_ficha_id">
 
@@ -874,7 +876,7 @@
           </div>
 
           <div class="form-section">
-            <h3>Foto de la ficha física (obligatoria)</h3>
+            <h3>Ficha física <span class="req">*</span></h3>
             <p class="hint">Fotografía la ficha de papel llenada en campo. Si tiene dos páginas, agrega una imagen por página (hasta 4 imágenes).</p>
             <div class="field evidencia-field" id="l_evidencia">
               <div class="photo-picker" id="l_evidenciaPreview"></div>
@@ -896,6 +898,7 @@
             <button type="submit" class="btn" id="guardarLimpiezaBtn">Guardar limpieza</button>
           </div>
         </form>
+        </div>
       </div>
 
       <div id="sub-limpieza-lista" role="tabpanel" aria-labelledby="tabLimpiezaLista" hidden>
