@@ -64,6 +64,9 @@
 #registroForm .field-grid + .field,
 #registroForm .field + .field,
 #registroForm .field + .status-banner{margin-top:14px;}
+/* Dentro de .field-grid el espacio lo da el gap; sin esto, "Apellido" hereda
+   el margin-top de .field + .field y queda más abajo que "Nombre". */
+#registroForm .field-grid > .field{margin-top:0;}
 
 .password-field{position:relative; display:flex;}
 .password-field input{padding-right:46px;}
