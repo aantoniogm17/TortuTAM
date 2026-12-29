@@ -16,6 +16,17 @@
   var TOKEN_KEY = 'tortutam_token';
   var API_BASE = (window.TortuTAM_CONFIG && window.TortuTAM_CONFIG.apiBase) || '/api';
 
+  /* Sesión sin "Recordarme" (ver js/auth.js): si quedó la marca de sesión
+     temporal en localStorage pero ya no está la de sessionStorage, el
+     navegador se cerró desde el login y la sesión se descarta. Va aquí
+     porque api.js es el primer script que lee el token. */
+  try{
+    if(localStorage.getItem('tortutam_sesion_temporal') === '1' &&
+       !sessionStorage.getItem('tortutam_sesion_activa')){
+      limpiarSesionLocal();
+    }
+  }catch(e){ /* sin almacenamiento no hay sesión que revisar */ }
+
   function getToken(){
     try{
       return localStorage.getItem(TOKEN_KEY);
@@ -52,14 +63,19 @@
     try{
       sessionStorage.setItem('tortutam_aviso_sesion', 'Su sesión se cerró; vuelva a iniciar sesión');
     }catch(e){ /* sin sessionStorage solo se omite el aviso */ }
+    limpiarSesionLocal();
+    location.reload();
+  }
+
+  function limpiarSesionLocal(){
     try{
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem('tortutam_nombre_completo');
       localStorage.removeItem('tortutam_roles');
       localStorage.removeItem('tortutam_playa_id');
       localStorage.removeItem('tortutam_estado');
+      localStorage.removeItem('tortutam_sesion_temporal');
     }catch(e){ /* sin localStorage no habia sesion que borrar */ }
-    location.reload();
   }
 
   function request(path, options){

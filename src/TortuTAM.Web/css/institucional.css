@@ -104,8 +104,6 @@ body.institucional{
 .institucional .field input[readonly]{background-color:var(--sand); color:var(--ink-soft);}
 .institucional .field input::placeholder,
 .institucional .field textarea::placeholder{color:var(--ink-soft); opacity:.85;}
-.institucional .password-field input{padding-right:46px;}
-.institucional .password-field > input{flex:1; min-width:0;}
 
 .institucional .field.has-error input,
 .institucional .field.has-error select,
@@ -144,8 +142,7 @@ body.institucional{
 .institucional .toolbar .field label,
 .institucional .usuarios-filtros .field label,
 .institucional .traslados-filtros .field label,
-.institucional .usuarios-dialogo .field label,
-.institucional .auth-body .field label{min-height:0;}
+.institucional .usuarios-dialogo .field label{min-height:0;}
 
 /* ---------- Opciones, marcado y condiciones ---------- */
 .institucional .chip,
@@ -243,18 +240,7 @@ body.institucional{
 }
 .institucional .form-actions .btn{min-width:160px;}
 
-/* ---------- Acceso ---------- */
-.institucional .auth-card{
-  border:1px solid var(--ocean-line);
-  border-radius:2px;
-  box-shadow:none;
-}
-.institucional .auth-brand-text .sub{font-size:14px;}
-.institucional .auth-tab{font-size:16px; font-weight:600;}
-.institucional .auth-actions{padding-top:0; border-top:0;}
-.institucional .auth-switch,
-.institucional .link-btn{font-size:15px;}
-.institucional .password-requirements li{font-size:14px;}
+/* Pantalla de acceso: estilos propios en css/auth.css (se carga despues). */
 
 /* ---------- Tablas y listados ---------- */
 :where(.institucional) thead th{
@@ -349,5 +335,4 @@ body.institucional{
   .institucional .field-grid > fieldset.field legend{min-height:0;}
   .institucional .radio-row label{min-height:var(--touch-target-min);}
   .institucional .drawer .field-grid{grid-template-columns:minmax(0, 1fr);}
-  .institucional .auth-card{border:0; border-radius:0;}
 }
