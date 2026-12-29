@@ -387,7 +387,8 @@
     ancla: geoStatus,
     validador: { limpiar: clearFieldError }
   });
-  var evidencia = U.crearSelectorEvidencia('l_evidencia', function(){ clearFieldError('l_evidencia'); }, coordFoto.procesar);
+  /* Ficha física: hasta 2 imágenes (una por página de la ficha de papel). */
+  var evidencia = U.crearSelectorEvidencia('l_evidencia', function(){ clearFieldError('l_evidencia'); }, coordFoto.procesar, 2);
 
   /* ---------------- Validacion ---------------- */
 
