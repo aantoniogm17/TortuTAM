@@ -231,6 +231,24 @@
   var coordFoto = null;
   var fotoInput = document.getElementById('f_fotos');
   var fotoPreview = document.getElementById('fotoPreview');
+  var fotoContador = document.getElementById('fotoContador');
+  var fotoAgregarBtn = document.querySelector('label[for="f_fotos"]');
+  var MAX_FOTOS = 4;
+
+  function actualizarLimiteFotos(aviso){
+    var lleno = fotos.length >= MAX_FOTOS;
+    if(fotoInput){ fotoInput.disabled = lleno; }
+    if(fotoAgregarBtn){
+      fotoAgregarBtn.classList.toggle('is-disabled', lleno);
+      fotoAgregarBtn.setAttribute('aria-disabled', lleno ? 'true' : 'false');
+    }
+    if(fotoContador){
+      var texto = fotos.length + ' de ' + MAX_FOTOS + ' fotos.';
+      if(aviso){ texto += ' ' + aviso; }
+      else if(lleno){ texto += ' Ya no caben más; quita una para agregar otra.'; }
+      fotoContador.textContent = texto;
+    }
+  }
 
   function iconoFotoVacia(){
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">' +
@@ -243,9 +261,10 @@
     fotoObjectUrls = [];
   }
 
-  function renderFotos(){
+  function renderFotos(aviso){
     liberarObjectUrls();
     fotoPreview.innerHTML = '';
+    actualizarLimiteFotos(aviso);
 
     if(!fotos.length){
       var vacio = document.createElement('p');
@@ -284,12 +303,15 @@
 
   if(fotoInput){
     fotoInput.addEventListener('change', function(){
-      var nuevas = Array.prototype.slice.call(fotoInput.files);
-      nuevas.forEach(function(file){
+      var nuevas = [];
+      var descartadas = 0;
+      Array.prototype.forEach.call(fotoInput.files, function(file){
+        if(fotos.length >= MAX_FOTOS){ descartadas += 1; return; }
         fotos.push(file);
+        nuevas.push(file);
       });
       fotoInput.value = '';
-      renderFotos();
+      renderFotos(descartadas ? descartadas + ' foto(s) no se agregaron: el máximo es ' + MAX_FOTOS + '.' : '');
       if(coordFoto){ coordFoto.procesar(nuevas); }
     });
   }
@@ -304,7 +326,8 @@
     ancla: geoStatus,
     validador: { limpiar: clearFieldError }
   });
-  var evidencia = U.crearSelectorEvidencia('f_evidencia', function(){ clearFieldError('f_evidencia'); }, coordFoto.procesar);
+  /* Ficha física: hasta 2 imágenes (una por página de la ficha de papel). */
+  var evidencia = U.crearSelectorEvidencia('f_evidencia', function(){ clearFieldError('f_evidencia'); }, coordFoto.procesar, 2);
 
   /* ---------------- Validacion ---------------- */
 

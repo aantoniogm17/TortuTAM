@@ -511,12 +511,14 @@
 
   /* ---------------- Foto de la ficha fisica (evidencia) ---------------- */
 
-  var MAX_EVIDENCIAS = 4;
+  var MAX_EVIDENCIAS_DEFECTO = 4;
 
   // Selector de evidencia de las fichas nuevas. Los elementos se resuelven
   // por prefijo: <p>Preview, <p>CamaraBtn, <p>GaleriaBtn, <p>Camara,
   // <p>Galeria y <p>Contador. alCambiar se llama al agregar o quitar fotos.
-  function crearSelectorEvidencia(prefijo, alCambiar, alAgregar){
+  // max (opcional) limita el número de imágenes; por defecto MAX_EVIDENCIAS.
+  function crearSelectorEvidencia(prefijo, alCambiar, alAgregar, max){
+    var MAX_EVIDENCIAS = max || MAX_EVIDENCIAS_DEFECTO;
     var preview = document.getElementById(prefijo + 'Preview');
     var camaraBtn = document.getElementById(prefijo + 'CamaraBtn');
     var galeriaBtn = document.getElementById(prefijo + 'GaleriaBtn');

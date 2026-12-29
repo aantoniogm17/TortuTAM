@@ -360,3 +360,6 @@ fieldset.cond-item{
   .photo-picker{grid-template-columns:repeat(auto-fill, minmax(100px, 1fr));}
   .cond-grid{grid-template-columns:1fr;}
 }
+
+/* Botón-etiqueta de fotos deshabilitado al llegar al máximo. */
+label.btn.is-disabled{opacity:.55; cursor:not-allowed; pointer-events:none;}

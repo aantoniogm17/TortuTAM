@@ -587,7 +587,7 @@
 
         <div class="form-section" id="f_evidenciaSeccion">
           <h3>Ficha física <span class="req">*</span></h3>
-          <p class="hint">Fotografía la ficha de papel llenada en campo. Si tiene dos páginas, agrega una imagen por página (hasta 4 imágenes).</p>
+          <p class="hint">Fotografía la ficha de papel llenada en campo. Si tiene dos páginas, agrega una imagen por página (hasta 2 imágenes).</p>
           <div class="field evidencia-field" id="f_evidencia">
             <div class="photo-picker" id="f_evidenciaPreview"></div>
             <div class="evidencia-acciones">
@@ -603,13 +603,14 @@
 
         <div class="form-section">
           <h3>Evidencias adicionales</h3>
-          <p class="hint">Toma fotos con la cámara del celular o elige varias desde la galería.</p>
+          <p class="hint">Toma fotos con la cámara del celular o elige desde la galería (hasta 4 fotos).</p>
           <div class="photo-picker" id="fotoPreview"></div>
           <label class="btn ghost" for="f_fotos">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             Agregar fotos
           </label>
           <input type="file" id="f_fotos" name="f_fotos" accept="image/*" multiple capture="environment" class="foto-file-input">
+          <span class="hint" id="fotoContador" aria-live="polite"></span>
         </div>
 
         <div class="form-section">
