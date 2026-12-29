@@ -1212,6 +1212,18 @@
           </div>
 
           <div class="form-section">
+            <h3>Evidencias adicionales</h3>
+            <p class="hint">Toma fotos con la cámara del celular o elige desde la galería (hasta 4 fotos).</p>
+            <div class="photo-picker" id="v_fotoPreview"></div>
+            <label class="btn ghost" for="v_fotos">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Agregar fotos
+            </label>
+            <input type="file" id="v_fotos" name="v_fotos" accept="image/*" multiple capture="environment" class="foto-file-input">
+            <span class="hint" id="v_fotoContador" aria-live="polite"></span>
+          </div>
+
+          <div class="form-section">
             <h3>Ficha física <span class="req">*</span></h3>
             <p class="hint">Fotografía la ficha de papel llenada en campo. Si tiene dos páginas, agrega una imagen por página (hasta 2 imágenes).</p>
             <div class="field evidencia-field" id="v_evidencia">
@@ -1225,18 +1237,6 @@
               <span class="hint" id="v_evidenciaContador" aria-live="polite"></span>
               <span class="field-error" id="err_v_evidencia"></span>
             </div>
-          </div>
-
-          <div class="form-section">
-            <h3>Evidencias adicionales</h3>
-            <p class="hint">Toma fotos con la cámara del celular o elige desde la galería (hasta 4 fotos).</p>
-            <div class="photo-picker" id="v_fotoPreview"></div>
-            <label class="btn ghost" for="v_fotos">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              Agregar fotos
-            </label>
-            <input type="file" id="v_fotos" name="v_fotos" accept="image/*" multiple capture="environment" class="foto-file-input">
-            <span class="hint" id="v_fotoContador" aria-live="polite"></span>
           </div>
 
           <div class="status-banner" id="v_status" role="status" aria-live="polite"></div>
