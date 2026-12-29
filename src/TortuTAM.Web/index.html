@@ -228,10 +228,7 @@
 
     <div class="session-box">
       <div class="session-user" id="sessionUser"></div>
-      <button type="button" class="session-logout" id="logoutBtn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>
-        <span>Cerrar sesión</span>
-      </button>
+      <button type="button" class="session-logout" id="logoutBtn">Cerrar sesión</button>
     </div>
 
     <p class="sidebar-footer">Los registros de campo se administran en la base de datos compartida del proyecto.</p>
@@ -1285,10 +1282,11 @@
     <section class="view" id="view-necropsia" data-view="necropsia" aria-labelledby="heading-necropsia">
       <div class="view-header">
         <h1 id="heading-necropsia">Necropsia</h1>
-        <p class="view-subtitle">Informe de examen interno de tortuga marina. Se anexa a un varamiento ya registrado. Los campos marcados con * son obligatorios.</p>
+        <p class="view-subtitle">Informe de examen interno de tortuga marina. Se anexa a un varamiento ya registrado. Los campos marcados con <span class="req">*</span> son obligatorios.</p>
       </div>
 
-      <div class="subview-tabs" role="tablist" aria-label="Subvistas de necropsia">
+      <!-- Pestañas ocultas de momento: el acceso a los registros se moverá al panel lateral. -->
+      <div class="subview-tabs" role="tablist" aria-label="Subvistas de necropsia" hidden>
         <button type="button" class="btn small" id="tabNecropsiaNueva" role="tab" aria-selected="true" aria-controls="sub-necropsia-nueva">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           Nueva necropsia
@@ -1300,12 +1298,14 @@
       </div>
 
       <div id="sub-necropsia-nueva" role="tabpanel" aria-labelledby="tabNecropsiaNueva">
+        <div class="form-con-progreso">
+        <nav class="form-progress" id="necropsiaProgreso" aria-label="Avance de la necropsia"></nav>
         <form id="necropsiaForm" class="registro-form" novalidate>
 
           <div class="form-section">
-            <h3>Varamiento</h3>
+            <h3>Datos generales</h3>
             <div class="field">
-              <label for="n_varamiento">Varamiento al que se anexa *</label>
+              <label for="n_varamiento">Varamiento al que se anexa <span class="req">*</span></label>
               <div class="select-row">
                 <select id="n_varamiento" name="n_varamiento" required aria-describedby="err_n_varamiento n_varamientoHint">
                   <option value="">Cargando...</option>
@@ -1531,8 +1531,8 @@
           </div>
 
           <div class="form-section">
-            <h3>Foto de la ficha física (obligatoria)</h3>
-            <p class="hint">Fotografía la ficha de papel llenada en campo. Si tiene dos páginas, agrega una imagen por página (hasta 4 imágenes).</p>
+            <h3>Ficha física <span class="req">*</span></h3>
+            <p class="hint">Fotografía la ficha de papel llenada en campo. Si tiene dos páginas, agrega una imagen por página (hasta 2 imágenes).</p>
             <div class="field evidencia-field" id="n_evidencia">
               <div class="photo-picker" id="n_evidenciaPreview"></div>
               <div class="evidencia-acciones">
@@ -1553,6 +1553,7 @@
             <button type="submit" class="btn" id="guardarNecropsiaBtn">Guardar necropsia</button>
           </div>
         </form>
+        </div>
       </div>
 
       <div id="sub-necropsia-lista" role="tabpanel" aria-labelledby="tabNecropsiaLista" hidden>

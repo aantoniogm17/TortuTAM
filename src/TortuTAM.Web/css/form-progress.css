@@ -202,7 +202,8 @@
 @media (min-width:981px){
   .institucional #view-nueva,
   .institucional #view-limpieza,
-  .institucional #view-varamientos{max-width:1320px;}
+  .institucional #view-varamientos,
+  .institucional #view-necropsia{max-width:1320px;}
   .form-con-progreso{
     grid-template-columns:minmax(0, 1fr) 250px;
     align-items:start;

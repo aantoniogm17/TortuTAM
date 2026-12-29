@@ -88,22 +88,22 @@
 }
 .session-user:empty{display:none;}
 .session-logout{
-  display:flex;
+  display:inline-flex;
+  align-self:flex-start;
   align-items:center;
-  gap:10px;
-  min-height:var(--touch-target-min);
-  width:100%;
-  padding:10px 12px;
+  min-height:32px;
+  width:auto;
+  padding:5px 12px;
   border:1px solid rgba(255,255,255,.22);
   border-radius:var(--radius-control);
   background:none;
   color:#fff;
   font-family:inherit;
-  font-size:14.5px;
+  font-size:13px;
+  white-space:nowrap;
   cursor:pointer;
   transition:background .15s ease;
 }
-.session-logout svg{width:18px; height:18px; flex-shrink:0;}
 .session-logout:hover{background:rgba(255,255,255,.08);}
 .session-logout:disabled{opacity:.6; cursor:wait;}
 
@@ -181,7 +181,6 @@
   /* En teléfono: solo el botón, junto al indicador de sincronización. */
   .session-box{margin-top:0; padding-top:0; border-top:0; flex-shrink:0;}
   .session-user{display:none;}
-  .session-logout{width:auto; padding:8px 10px;}
   .sync-text{max-width:130px;}
   .main{padding:22px 16px 50px;}
   .view-header h1{font-size:21px;}
@@ -193,6 +192,4 @@
      disponible para lectores de pantalla y como tooltip. */
   .sync-text{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
   .sync-indicator{padding:0; width:var(--touch-target-min); min-height:var(--touch-target-min); justify-content:center;}
-  .session-logout{width:var(--touch-target-min); justify-content:center; padding:0;}
-  .session-logout span{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
 }
