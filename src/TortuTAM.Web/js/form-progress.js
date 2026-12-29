@@ -12,8 +12,8 @@
   Estados de una sección:
   - "Revisar"     contiene un .field.has-error (gana sobre los demás).
   - "Obligatoria" es obligatoria y le faltan datos.
-  - "Completa"    es obligatoria y ya tiene todo.
-  - "Con datos"   es opcional y el usuario ya capturó algo en ella.
+  - "Completa"    tiene todos sus datos (obligatoria u opcional).
+  - "Con datos"   es opcional, tiene algo capturado pero no todo.
   - "Opcional"    es opcional y no se ha tocado.
   "Con datos" se marca por interacción real del usuario (no por valores por
   defecto) y se reinicia con reiniciar().
@@ -26,15 +26,16 @@
         { el: seccion, obligatoria: true | false | function, completa: function (opcional) }
       ]
     })
-  Si una sección obligatoria no trae completa(), se considera completa
-  cuando todos sus campos [required] tienen valor.
+  Sin completa(): una sección obligatoria está completa cuando todos sus
+  campos [required] tienen valor; una opcional, cuando todos sus campos
+  capturables (texto, número, fecha, hora, select, textarea) tienen valor.
 */
 (function(){
   var ESTADOS = {
     error:      { texto: 'Revisar',     icono: '!' },
     pendiente:  { texto: 'Obligatoria', icono: '' },
     completa:   { texto: 'Completa',    icono: '✓' },
-    datos:      { texto: 'Con datos',   icono: '✓' },
+    datos:      { texto: 'Con datos',   icono: '◐' },
     opcional:   { texto: 'Opcional',    icono: '' }
   };
 
@@ -44,6 +45,14 @@
   function valorPresente(el){
     if(el.type === 'checkbox' || el.type === 'radio'){ return el.checked; }
     return String(el.value || '').trim() !== '';
+  }
+
+  var SELECTOR_CAPTURABLES = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]), select, textarea';
+
+  function camposCapturables(seccion){
+    return Array.prototype.filter.call(seccion.querySelectorAll(SELECTOR_CAPTURABLES), function(el){
+      return !el.disabled && !el.closest('[hidden]');
+    });
   }
 
   function resolver(valor){
@@ -161,17 +170,21 @@
 
     function calcularEstado(p){
       if(p.el.querySelector('.field.has-error')){ return 'error'; }
-      if(resolver(p.cfg.obligatoria)){
-        var completa;
-        if(typeof p.cfg.completa === 'function'){
-          completa = p.cfg.completa();
-        }else{
-          var req = p.el.querySelectorAll('[required]');
-          completa = Array.prototype.every.call(req, valorPresente);
-        }
-        return completa ? 'completa' : 'pendiente';
+      var obligatoria = resolver(p.cfg.obligatoria);
+      var completa;
+      if(typeof p.cfg.completa === 'function'){
+        completa = !!p.cfg.completa();
+      }else if(obligatoria){
+        completa = Array.prototype.every.call(p.el.querySelectorAll('[required]'), valorPresente);
+      }else{
+        var campos = camposCapturables(p.el);
+        completa = campos.length > 0 && campos.every(valorPresente);
       }
-      return p.tocada ? 'datos' : 'opcional';
+      if(obligatoria){ return completa ? 'completa' : 'pendiente'; }
+      /* Opcional: "Completa" solo si el usuario la trabajó, para que una
+         sección llena únicamente con valores por defecto no se marque. */
+      if(p.tocada){ return completa ? 'completa' : 'datos'; }
+      return 'opcional';
     }
 
     var indiceActual = 0;
@@ -249,16 +262,20 @@
     }
 
     function marcarTocada(e){
-      if(!e.isTrusted) return;
+      /* Eventos generados por código (p. ej. "Usar mi ubicación" llena
+         latitud/longitud y dispara input) no marcan la sección como
+         trabajada, pero sí recalculan el estado. */
+      if(!e.isTrusted){ programarActualizar(); return; }
       var objetivo = e.target;
       if(e.type === 'click' && !objetivo.closest('button, .pos-card')) return;
       var paso = pasos.filter(function(p){ return p.el.contains(objetivo); })[0];
       if(paso){ paso.tocada = true; }
       programarActualizar();
     }
-    form.addEventListener('input', marcarTocada);
-    form.addEventListener('change', marcarTocada);
-    form.addEventListener('click', marcarTocada);
+    /* En captura: algunos eventos se disparan sin bubbles (new Event('input')). */
+    form.addEventListener('input', marcarTocada, true);
+    form.addEventListener('change', marcarTocada, true);
+    form.addEventListener('click', marcarTocada, true);
 
     /* Errores marcados por la validación, previsualizaciones de fotos y
        secciones que se ocultan (p. ej. al editar) cambian el DOM sin

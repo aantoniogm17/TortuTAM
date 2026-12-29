@@ -681,6 +681,22 @@
         if(el === evidenciaSeccion){
           return { el: el, obligatoria: function(){ return modo !== 'editar'; }, completa: function(){ return evidencia.cantidad() > 0; } };
         }
+        if(el.querySelector('#f_huevos_colectados')){
+          /* Huevos: conteos y posición (la posición es un input oculto). */
+          return { el: el, obligatoria: false, completa: function(){ return !!(val('f_huevos_colectados') && val('f_huevos_rotos') && posInput.value); } };
+        }
+        if(el.querySelector('#f_izq_pit')){
+          /* Marcado: completa con al menos una aleta registrada (PIT o marca
+             y si es nueva o recaptura); casi nunca se marcan las dos. */
+          return { el: el, obligatoria: false, completa: function(){
+            return ['izq', 'der'].some(function(a){
+              return !!((val('f_' + a + '_pit') || val('f_' + a + '_marca')) && val('f_' + a + '_nueva_recap'));
+            });
+          } };
+        }
+        if(el.querySelector('#f_fotos')){
+          return { el: el, obligatoria: false, completa: function(){ return fotos.length > 0; } };
+        }
         return { el: el, obligatoria: !!el.querySelector('[required]') };
       })
     });
