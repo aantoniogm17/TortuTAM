@@ -121,7 +121,13 @@
       var hora = document.getElementById(id);
       if(!hora.value){ hora.value = '00:00'; }
     });
-    U.seleccionarPorDefecto(document.getElementById('f_sexo'), 'H');
+    /* Sexo: "No determinado" viene marcado en el HTML (selected), así
+       form.reset() lo restablece solo. */
+    /* Conteos de huevos y biometrías arrancan en 0. */
+    ['f_huevos_colectados', 'f_huevos_rotos', 'f_bio_mp', 'f_bio_pm', 'f_bio_mm', 'f_bio_ancho'].forEach(function(id){
+      var campo = document.getElementById(id);
+      if(campo && campo.value === ''){ campo.value = '0'; }
+    });
     selectsRecaptura.forEach(function(select){
       if(U.seleccionarPorDefecto(select, 'N')){ select.dataset.porDefecto = '1'; }
     });

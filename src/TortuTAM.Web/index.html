@@ -341,7 +341,7 @@
             </div>
             <div class="field">
               <label for="f_estaca">Estaca</label>
-              <input type="text" id="f_estaca" name="f_estaca" placeholder="19.3">
+              <input type="text" id="f_estaca" name="f_estaca">
             </div>
             <div class="field">
               <label for="f_zona">Zona</label>
@@ -363,10 +363,9 @@
             <div class="field">
               <label for="f_sexo">Sexo</label>
               <select id="f_sexo" name="f_sexo">
-                <option value="">—</option>
                 <option value="H">Hembra</option>
                 <option value="M">Macho</option>
-                <option value="ND">No determinado</option>
+                <option value="ND" selected>No determinado</option>
               </select>
             </div>
           </div>
@@ -377,12 +376,12 @@
           <div class="locate-row">
             <div class="field">
               <label for="f_lat">Latitud</label>
-              <input type="number" step="0.000001" inputmode="decimal" id="f_lat" name="f_lat" placeholder="22.2553" aria-describedby="err_f_lat">
+              <input type="number" step="0.000001" inputmode="decimal" id="f_lat" name="f_lat" aria-describedby="err_f_lat">
               <span class="field-error" id="err_f_lat" role="alert"></span>
             </div>
             <div class="field">
               <label for="f_lng">Longitud</label>
-              <input type="number" step="0.000001" inputmode="decimal" id="f_lng" name="f_lng" placeholder="-97.8611" aria-describedby="err_f_lng">
+              <input type="number" step="0.000001" inputmode="decimal" id="f_lng" name="f_lng" aria-describedby="err_f_lng">
               <span class="field-error" id="err_f_lng" role="alert"></span>
             </div>
             <button type="button" class="btn ghost" id="f_locateBtn">
@@ -390,7 +389,7 @@
               Usar mi ubicación
             </button>
           </div>
-          <p class="geo-status" id="f_geoStatus">Toca el botón parado junto al nido, o captura las coordenadas manualmente. Obligatorio solo si se registra un PIT en el marcado.</p>
+          <p class="geo-status" id="f_geoStatus">Toca el botón parado junto al nido, o captura las coordenadas manualmente.</p>
         </div>
 
         <div class="form-section">
@@ -587,7 +586,7 @@
         </div>
 
         <div class="form-section" id="f_evidenciaSeccion">
-          <h3>Foto de la ficha física <span class="req">*</span></h3>
+          <h3>Ficha física <span class="req">*</span></h3>
           <p class="hint">Fotografía la ficha de papel llenada en campo. Si tiene dos páginas, agrega una imagen por página (hasta 4 imágenes).</p>
           <div class="field evidencia-field" id="f_evidencia">
             <div class="photo-picker" id="f_evidenciaPreview"></div>
@@ -603,7 +602,7 @@
         </div>
 
         <div class="form-section">
-          <h3>Fotos</h3>
+          <h3>Evidencias adicionales</h3>
           <p class="hint">Toma fotos con la cámara del celular o elige varias desde la galería.</p>
           <div class="photo-picker" id="fotoPreview"></div>
           <label class="btn ghost" for="f_fotos">
