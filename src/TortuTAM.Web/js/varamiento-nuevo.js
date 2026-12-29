@@ -190,8 +190,9 @@
     ancla: document.getElementById('v_geoStatus'),
     validador: validador
   });
-  var fotos = U.crearSelectorFotos(document.getElementById('v_fotos'), document.getElementById('v_fotoPreview'), coordFoto.procesar);
-  var evidencia = U.crearSelectorEvidencia('v_evidencia', function(){ validador.limpiar('v_evidencia'); }, coordFoto.procesar);
+  var fotos = U.crearSelectorFotos(document.getElementById('v_fotos'), document.getElementById('v_fotoPreview'), coordFoto.procesar,
+    { max: 4, contador: document.getElementById('v_fotoContador') });
+  var evidencia = U.crearSelectorEvidencia('v_evidencia', function(){ validador.limpiar('v_evidencia'); }, coordFoto.procesar, 2);
 
   /* ---------------- Validacion ---------------- */
 
@@ -364,6 +365,7 @@
       if(conservar.numero && conservar.numero < 999){ document.getElementById('v_numero_dia').value = String(conservar.numero + 1); }
     }
     U.actualizarCondicionales(form);
+    if(progreso){ progreso.reiniciar(); }
   }
 
   var resetBtn = document.getElementById('resetVaramientoBtn');
@@ -460,4 +462,51 @@
 
   cargarCatalogos();
   resetForm();
+
+  /* ---------------- Avance por secciones (issue #78) ---------------- */
+
+  /* Preguntas Sí/No visibles de la sección (las de bloques condicionales
+     ocultos no cuentan); la sección está completa cuando todas tienen
+     respuesta. */
+  function preguntasRespondidas(el){
+    var preguntas = Array.prototype.filter.call(el.querySelectorAll('[data-sino]'), function(p){
+      return !p.closest('[hidden]');
+    });
+    return preguntas.length > 0 && preguntas.every(function(p){ return tri(p.dataset.sino) !== null; });
+  }
+
+  var progreso = null;
+  var formProgress = window.TortuTAM && window.TortuTAM.formProgress;
+  if(formProgress){
+    var seccionesVaramiento = Array.prototype.slice.call(form.querySelectorAll(':scope > .form-section'));
+    progreso = formProgress.crear({
+      form: form,
+      nav: document.getElementById('varamientoProgreso'),
+      secciones: seccionesVaramiento.map(function(el){
+        if(el.querySelector('#v_especie')){
+          return { el: el, obligatoria: true, completa: function(){
+            return !!(U.leerRadio(form, 'v_especie_codigo') && U.leerRadio(form, 'v_condicion_codigo'));
+          } };
+        }
+        if(el.querySelector('#v_evidencia')){
+          return { el: el, obligatoria: true, completa: function(){ return evidencia.cantidad() > 0; } };
+        }
+        if(el.querySelector('#v_fotos')){
+          return { el: el, obligatoria: false, completa: function(){ return fotos.obtener().length > 0; } };
+        }
+        if(el.querySelector('#v_lcc')){
+          /* Medidas: largo curvo y si la cola se extendió (con su medida si es sí). */
+          return { el: el, obligatoria: false, completa: function(){
+            var cola = U.leerRadio(form, 'v_cola');
+            if(!val('v_lcc') || !cola){ return false; }
+            return cola !== 'si' || !!val('v_cola_m1');
+          } };
+        }
+        if(el.querySelector('[data-sino]')){
+          return { el: el, obligatoria: false, completa: function(){ return preguntasRespondidas(el); } };
+        }
+        return { el: el, obligatoria: !!el.querySelector('[required]') };
+      })
+    });
+  }
 })();

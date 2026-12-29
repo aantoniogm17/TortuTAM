@@ -448,17 +448,40 @@
 
   /* ---------------- Fotos adjuntas ---------------- */
 
-  function crearSelectorFotos(input, preview, alAgregar){
+  /* opciones (opcional): { max, contador } — con max, el botón que abre el
+     input (label[for]) se deshabilita al llegar al límite y el contador
+     muestra "n de max fotos". */
+  function crearSelectorFotos(input, preview, alAgregar, opciones){
     var fotos = [];
     var urls = [];
+    var max = (opciones && opciones.max) || 0;
+    var contador = opciones && opciones.contador;
+    var boton = input && input.id ? document.querySelector('label[for="' + input.id + '"]') : null;
+
+    function actualizarLimite(aviso){
+      if(!max) return;
+      var lleno = fotos.length >= max;
+      if(input){ input.disabled = lleno; }
+      if(boton){
+        boton.classList.toggle('is-disabled', lleno);
+        boton.setAttribute('aria-disabled', lleno ? 'true' : 'false');
+      }
+      if(contador){
+        var texto = fotos.length + ' de ' + max + ' fotos.';
+        if(aviso){ texto += ' ' + aviso; }
+        else if(lleno){ texto += ' Ya no caben más; quita una para agregar otra.'; }
+        contador.textContent = texto;
+      }
+    }
 
     function liberar(){
       urls.forEach(function(url){ URL.revokeObjectURL(url); });
       urls = [];
     }
 
-    function render(){
+    function render(aviso){
       liberar();
+      actualizarLimite(aviso);
       if(!preview) return;
       preview.innerHTML = '';
       if(!fotos.length){
@@ -493,10 +516,15 @@
 
     if(input){
       input.addEventListener('change', function(){
-        var nuevas = Array.prototype.slice.call(input.files);
-        nuevas.forEach(function(file){ fotos.push(file); });
+        var nuevas = [];
+        var descartadas = 0;
+        Array.prototype.forEach.call(input.files, function(file){
+          if(max && fotos.length >= max){ descartadas += 1; return; }
+          fotos.push(file);
+          nuevas.push(file);
+        });
         input.value = '';
-        render();
+        render(descartadas ? descartadas + ' foto(s) no se agregaron: el máximo es ' + max + '.' : '');
         if(alAgregar){ alAgregar(nuevas); }
       });
     }
