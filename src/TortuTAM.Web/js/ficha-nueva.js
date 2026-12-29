@@ -41,6 +41,13 @@
     return el ? el.value.trim() : '';
   }
 
+  /* Biometrías: el campo arranca en 0; un 0 significa "sin medir" y se
+     guarda como null para no meter medidas de 0 cm en promedios y reportes. */
+  function medidaOrNull(str){
+    var n = numOrNull(str);
+    return n === 0 ? null : n;
+  }
+
   function numOrNull(str){
     if(str === null || str === undefined || str === ''){ return null; }
     var n = Number(str);
@@ -412,10 +419,10 @@
 
       observaciones: val('f_observaciones') || null,
       tumoresPresentes: document.getElementById('f_tumores').checked,
-      bioMuescaPuntaLargaCm: numOrNull(val('f_bio_mp')),
-      bioPuntaMuescaCm: numOrNull(val('f_bio_pm')),
-      bioMuescaMuescaCm: numOrNull(val('f_bio_mm')),
-      bioAnchoCm: numOrNull(val('f_bio_ancho')),
+      bioMuescaPuntaLargaCm: medidaOrNull(val('f_bio_mp')),
+      bioPuntaMuescaCm: medidaOrNull(val('f_bio_pm')),
+      bioMuescaMuescaCm: medidaOrNull(val('f_bio_mm')),
+      bioAnchoCm: medidaOrNull(val('f_bio_ancho')),
 
       marcas: buildMarcas()
     };
@@ -536,10 +543,10 @@
     populateMarca('izq', marcas.filter(function(m){ return m.aleta === 'izquierda'; })[0]);
     populateMarca('der', marcas.filter(function(m){ return m.aleta === 'derecha'; })[0]);
 
-    document.getElementById('f_bio_mp').value = detalle.bioMuescaPuntaLargaCm !== null && detalle.bioMuescaPuntaLargaCm !== undefined ? detalle.bioMuescaPuntaLargaCm : '';
-    document.getElementById('f_bio_pm').value = detalle.bioPuntaMuescaCm !== null && detalle.bioPuntaMuescaCm !== undefined ? detalle.bioPuntaMuescaCm : '';
-    document.getElementById('f_bio_mm').value = detalle.bioMuescaMuescaCm !== null && detalle.bioMuescaMuescaCm !== undefined ? detalle.bioMuescaMuescaCm : '';
-    document.getElementById('f_bio_ancho').value = detalle.bioAnchoCm !== null && detalle.bioAnchoCm !== undefined ? detalle.bioAnchoCm : '';
+    document.getElementById('f_bio_mp').value = detalle.bioMuescaPuntaLargaCm !== null && detalle.bioMuescaPuntaLargaCm !== undefined ? detalle.bioMuescaPuntaLargaCm : '0';
+    document.getElementById('f_bio_pm').value = detalle.bioPuntaMuescaCm !== null && detalle.bioPuntaMuescaCm !== undefined ? detalle.bioPuntaMuescaCm : '0';
+    document.getElementById('f_bio_mm').value = detalle.bioMuescaMuescaCm !== null && detalle.bioMuescaMuescaCm !== undefined ? detalle.bioMuescaMuescaCm : '0';
+    document.getElementById('f_bio_ancho').value = detalle.bioAnchoCm !== null && detalle.bioAnchoCm !== undefined ? detalle.bioAnchoCm : '0';
     document.getElementById('f_tumores').checked = !!detalle.tumoresPresentes;
 
     document.getElementById('f_observaciones').value = detalle.observaciones || '';
@@ -698,6 +705,12 @@
             return ['izq', 'der'].some(function(a){
               return !!((val('f_' + a + '_pit') || val('f_' + a + '_marca')) && val('f_' + a + '_nueva_recap'));
             });
+          } };
+        }
+        if(el.querySelector('#f_bio_mp')){
+          /* Biometrías: completa con las cuatro medidas mayores a 0 (0 = sin medir). */
+          return { el: el, obligatoria: false, completa: function(){
+            return ['f_bio_mp', 'f_bio_pm', 'f_bio_mm', 'f_bio_ancho'].every(function(id){ return (numOrNull(val(id)) || 0) > 0; });
           } };
         }
         if(el.querySelector('#f_fotos')){
