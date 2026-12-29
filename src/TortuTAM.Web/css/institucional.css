@@ -14,15 +14,17 @@
 }
 
 body.institucional{
-  --focus-ring-color:var(--amber-deep);
+  --focus-ring-color:var(--ocean-deep);
   --focus-ring-width:3px;
-  --radius-card:2px;
   font-size:16px;
   line-height:1.4;
 }
 
 /* ---------- Menu lateral y barra movil ---------- */
-.institucional .sidebar{--focus-ring-color:var(--amber);}
+.institucional .sidebar{--focus-ring-color:var(--accent-on-green);}
+.institucional .sync-indicator.is-offline .sync-dot,
+.institucional .sync-indicator.is-atencion .sync-dot{background:#F2957F;}
+.institucional .sync-indicator.is-pendiente .sync-dot{background:#F2C46B;}
 .institucional .brand{gap:10px;}
 .institucional .brand-text .name{font-size:14px; line-height:1.3;}
 .institucional .brand-text .sub{font-size:13px;}
@@ -36,10 +38,10 @@ body.institucional{
 .institucional #view-mapa{max-width:1280px;}
 .institucional .view-header{
   margin-bottom:24px;
-  padding-bottom:12px;
-  border-bottom:3px solid var(--ocean-deep);
+  padding-bottom:16px;
+  border-bottom:1px solid var(--line);
 }
-.institucional .view-header h1{font-size:26px; line-height:1.25;}
+.institucional .view-header h1{font-size:28px; line-height:1.25; color:var(--ink);}
 .institucional .view-subtitle{font-size:16px;}
 
 /* ---------- Secciones de formulario ---------- */
@@ -60,14 +62,18 @@ body.institucional{
   line-height:1.3;
   color:var(--ocean-deep);
   margin:0 0 12px;
-  padding-bottom:6px;
-  border-bottom:1px solid var(--ocean-deep);
+  padding-bottom:8px;
+  border-bottom:1px solid var(--line);
 }
 .institucional .form-section > * + *{margin-top:12px;}
 
 /* ---------- Campos ---------- */
 .institucional .field-grid{gap:4px 16px;}
 .institucional .field{gap:4px; min-width:0;}
+/* El min-width:0 de arriba anulaba el ancho mínimo de los filtros de
+   Fichas/Limpieza y los selects quedaban apretados. */
+.institucional .toolbar-field{min-width:150px;}
+.institucional .toolbar-field.grow{min-width:180px;}
 .institucional .field label:where(:not(.chip)),
 .institucional .field legend{
   font-size:15px;
@@ -89,25 +95,34 @@ body.institucional{
 .institucional .field textarea,
 .institucional .altas-select,
 .institucional .conteo-table input{
-  min-height:var(--touch-target-min);
-  padding:8px 10px;
-  border:1px solid var(--ink-soft);
-  border-radius:2px;
-  background-color:#fff;
+  min-height:46px;
+  padding:9px 12px;
+  border:1px solid var(--line);
+  border-radius:var(--radius-control);
+  background-color:var(--input-bg);
   box-shadow:none;
   font-size:16px;
+  transition:border-color .15s ease, background-color .15s ease;
+}
+.institucional .field input:where(:not([type="radio"], [type="checkbox"], [type="file"])):focus,
+.institucional .field select:focus,
+.institucional .field textarea:focus,
+.institucional .altas-select:focus,
+.institucional .conteo-table input:focus{
+  background-color:#fff;
+  border-color:var(--ocean-deep);
 }
 .institucional .field textarea{min-height:88px;}
 .institucional .field textarea.textarea-largo{min-height:180px;}
 .institucional .field select:disabled,
 .institucional .altas-select:disabled,
-.institucional .field input[readonly]{background-color:var(--sand); color:var(--ink-soft);}
+.institucional .field input[readonly]{background-color:var(--sand); border-color:var(--sand-dark); color:var(--ink-soft);}
 .institucional .field input::placeholder,
 .institucional .field textarea::placeholder{color:var(--ink-soft); opacity:.85;}
 
 .institucional .field.has-error input,
 .institucional .field.has-error select,
-.institucional .field.has-error textarea{border:2px solid var(--coral);}
+.institucional .field.has-error textarea{border:1px solid var(--coral); background-color:#fff; box-shadow:0 0 0 1px var(--coral);}
 .institucional .field-error{font-size:14px; font-weight:600;}
 
 .institucional .hint,
@@ -148,8 +163,8 @@ body.institucional{
 .institucional .chip,
 .institucional .chip-toggle button,
 .institucional .chip-radio span{
-  border-color:var(--ink-soft);
-  border-radius:2px;
+  border-color:var(--line);
+  border-radius:var(--radius-control);
   font-size:15px;
 }
 .institucional .chip:hover{border-color:var(--ocean-deep);}
@@ -161,7 +176,7 @@ body.institucional{
 .institucional fieldset.gi-row,
 .institucional .etiqueta-row{
   border:1px solid var(--line);
-  border-radius:2px;
+  border-radius:var(--radius-control);
   background:#fff;
 }
 .institucional .gi-row legend{font-size:15px;}
@@ -181,17 +196,18 @@ body.institucional{
   padding:6px 10px;
   background:var(--sand);
   border-left:4px solid var(--ocean-deep);
+  border-radius:0 var(--radius-control) var(--radius-control) 0;
 }
 .institucional .fin-col .field-grid{margin-bottom:12px;}
 
 .institucional .pos-card{
-  border:1px solid var(--ink-soft);
-  border-radius:2px;
+  border:1px solid var(--line);
+  border-radius:var(--radius-control);
   background:#fff;
 }
 .institucional .pos-card:hover{background:var(--sand);}
 .institucional .pos-card.active{
-  border:3px solid var(--ocean-deep);
+  border:2px solid var(--ocean-deep);
   background:var(--sand);
   box-shadow:none;
 }
@@ -201,33 +217,39 @@ body.institucional{
 
 .institucional .photo-empty{
   padding:20px 16px;
-  border:1px dashed var(--ink-soft);
-  border-radius:2px;
+  border:1px dashed var(--sand-dark);
+  background:var(--input-bg);
+  border-radius:var(--radius-control);
   font-size:14px;
 }
 .institucional .evidencia-field.has-error .photo-empty{border-color:var(--coral);}
-.institucional .photo-item{border-radius:2px; background:#fff;}
+.institucional .photo-item{border-radius:var(--radius-control); background:#fff;}
 
 /* ---------- Botones ---------- */
 .institucional .btn{
-  border-radius:2px;
-  font-size:16px;
+  min-height:46px;
+  border-radius:var(--radius-control);
+  color:var(--on-green);
+  font-family:var(--font-display);
+  font-size:15px;
   font-weight:600;
   transition:background-color .15s ease;
 }
-.institucional .btn.small{font-size:15px;}
+.institucional .btn:hover:not(:disabled){background:var(--ocean-mid); border-color:var(--ocean-mid);}
+.institucional .btn.small{font-size:14px; min-height:var(--touch-target-min);}
 .institucional .btn:active{transform:none;}
-.institucional .btn.ghost{border-color:var(--ocean-deep);}
-.institucional .btn.ghost:hover:not(:disabled){background:var(--sand);}
+.institucional .btn.ghost{background:#fff; color:var(--ocean-deep); border-color:var(--sand-dark);}
+.institucional .btn.ghost:hover:not(:disabled){border-color:var(--ocean-deep);}
+.institucional .btn.ghost:hover:not(:disabled){background:var(--sand); color:var(--ocean-deep);}
 .institucional .btn.altas-rechazar,
 .institucional .btn.traslados-rechazar,
 .institucional .btn.usuarios-desactivar{color:var(--coral); border-color:var(--coral);}
 .institucional .btn.altas-rechazar:hover:not(:disabled),
 .institucional .btn.traslados-rechazar:hover:not(:disabled),
-.institucional .btn.usuarios-desactivar:hover:not(:disabled){background:#F3E4DE;}
+.institucional .btn.usuarios-desactivar:hover:not(:disabled){background:var(--danger-bg);}
 
 .institucional .status-banner{
-  border-radius:2px;
+  border-radius:var(--radius-control);
   border-left-width:4px;
   font-size:15px;
 }
@@ -236,7 +258,7 @@ body.institucional{
 .institucional .form-actions{
   margin-top:20px;
   padding-top:16px;
-  border-top:1px solid var(--ocean-deep);
+  border-top:1px solid var(--line);
 }
 .institucional .form-actions .btn{min-width:160px;}
 
@@ -248,7 +270,7 @@ body.institucional{
   font-weight:700;
   color:var(--ink);
   background:var(--sand);
-  border-bottom:1px solid var(--ocean-deep);
+  border-bottom:1px solid var(--sand-dark);
 }
 :where(.institucional) tbody td{
   font-size:15px;
@@ -260,10 +282,10 @@ body.institucional{
 .institucional .pill,
 .institucional .traslados-estado,
 .institucional .usuarios-estado,
-.institucional .usuarios-tu{border-radius:2px; font-size:13px;}
+.institucional .usuarios-tu{border-radius:var(--radius-control); font-size:13px;}
 
 .institucional .traslados-tab{font-size:16px;}
-.institucional .traslados-tab.is-active{border-bottom:3px solid var(--ocean-deep);}
+.institucional .traslados-tab.is-active{border-bottom:3px solid var(--ocean-deep); color:var(--ocean-deep);}
 
 .institucional .empty-state{border-width:1px;}
 .institucional .empty-state p,
@@ -272,7 +294,9 @@ body.institucional{
 /* ---------- Panel ---------- */
 .institucional .stat-card{
   background:#fff;
-  border-top:3px solid var(--ocean-deep);
+  border:1px solid var(--line);
+  border-radius:var(--radius-card);
+  box-shadow:0 1px 2px rgba(20,32,26,.05);
 }
 .institucional .stat-card .lbl,
 .institucional .bar-row,
@@ -285,26 +309,26 @@ body.institucional{
 .institucional .map-legend,
 .institucional .map-side-item .sub,
 .institucional .map-side-item .status-text{font-size:14px;}
-.institucional .map-side-head{border-bottom:1px solid var(--ocean-deep);}
+.institucional .map-side-head{border-bottom:1px solid var(--line);}
 .institucional .map-side-head h2{font-size:16px;}
 .institucional .map-side-item .title,
 .institucional .map-empty-overlay p,
 .institucional .leaflet-popup-content{font-size:15px;}
 .institucional .leaflet-popup-content-wrapper{
-  border:1px solid var(--ocean-deep);
-  border-radius:2px;
-  box-shadow:none;
+  border:1px solid var(--line);
+  border-radius:var(--radius-card);
+  box-shadow:0 8px 24px rgba(20,32,26,.14);
 }
 
 /* ---------- Detalle, edicion y dialogos ---------- */
 .institucional .drawer{
-  border-left:3px solid var(--ocean-deep);
-  box-shadow:none;
+  border-left:1px solid var(--line);
+  box-shadow:-12px 0 32px rgba(20,32,26,.12);
 }
 .institucional .drawer-head{
   align-items:center;
-  padding-bottom:8px;
-  border-bottom:3px solid var(--ocean-deep);
+  padding-bottom:12px;
+  border-bottom:1px solid var(--line);
 }
 .institucional .detail-block h4{font-size:16px;}
 .institucional .detail-text,
@@ -315,9 +339,9 @@ body.institucional{
 .institucional .drawer .pos-picker{grid-template-columns:1fr 1fr;}
 
 .institucional .usuarios-dialogo{
-  border:1px solid var(--ocean-deep);
-  border-radius:2px;
-  box-shadow:none;
+  border:1px solid var(--line);
+  border-radius:var(--radius-card);
+  box-shadow:0 20px 48px rgba(20,32,26,.2);
 }
 
 @media (max-width:760px){
@@ -325,6 +349,8 @@ body.institucional{
   .institucional .view-header h1{font-size:22px;}
   .institucional .form-section{padding:0; margin-bottom:24px;}
   .institucional .form-actions .btn{min-width:0;}
+  .institucional .toolbar-field,
+  .institucional .toolbar-field.grow{min-width:0;}
   .institucional .drawer{border-left:0;}
 }
 

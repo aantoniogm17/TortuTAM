@@ -21,10 +21,10 @@
   gap:7px;
   min-height:var(--touch-target-min);
   padding:9px 18px;
-  border-radius:2px;
+  border-radius:var(--radius-control);
   border:1px solid var(--ocean-deep);
   background:var(--ocean-deep);
-  color:var(--sand);
+  color:var(--on-green);
   cursor:pointer;
   font-size:14px;
   font-weight:500;
@@ -82,7 +82,7 @@
 .field textarea{
   padding:9px 10px;
   border:1px solid var(--line);
-  border-radius:2px;
+  border-radius:var(--radius-control);
   background:var(--paper);
   color:var(--ink);
   width:100%;
@@ -128,7 +128,7 @@ fieldset.field legend{padding:0; margin-bottom:4px;}
   padding:10px 8px 8px;
   text-align:center;
   cursor:pointer;
-  border-radius:2px;
+  border-radius:var(--radius-control);
   font-family:inherit;
   transition:border-color .15s ease, background .15s ease;
 }
@@ -168,7 +168,7 @@ fieldset.field legend{padding:0; margin-bottom:4px;}
   min-width:64px;
   padding:6px 8px;
   border:1px solid var(--line);
-  border-radius:2px;
+  border-radius:var(--radius-control);
   background:var(--paper);
   color:var(--ink);
   text-align:center;
@@ -180,7 +180,7 @@ fieldset.field legend{padding:0; margin-bottom:4px;}
 fieldset.cond-item{
   min-width:0;
   border:1px solid var(--line);
-  border-radius:2px;
+  border-radius:var(--radius-control);
   padding:10px 12px 12px;
   margin:0;
   background:var(--paper);
@@ -195,14 +195,14 @@ fieldset.cond-item{
   font-weight:500;
   color:var(--ink);
 }
-.cond-item .cond-head svg{width:18px; height:18px; color:var(--amber-deep); flex-shrink:0;}
+.cond-item .cond-head svg{width:18px; height:18px; color:var(--warning); flex-shrink:0;}
 .chip-toggle{display:flex; gap:6px;}
 .chip-toggle button{
   flex:1;
   min-height:var(--touch-target-min);
   padding:6px 0;
   border:1px solid var(--line);
-  border-radius:2px;
+  border-radius:var(--radius-control);
   background:#fff;
   color:var(--ink-soft);
   cursor:pointer;
@@ -234,7 +234,7 @@ fieldset.cond-item{
   min-height:var(--touch-target-min);
   padding:6px 0;
   border:1px solid var(--line);
-  border-radius:2px;
+  border-radius:var(--radius-control);
   background:#fff;
   color:var(--ink-soft);
   font-size:13px;
@@ -281,7 +281,7 @@ fieldset.cond-item{
   width:100%;
   aspect-ratio:1 / 1;
   object-fit:cover;
-  border-radius:2px;
+  border-radius:var(--radius-control);
   display:block;
   background:var(--sand);
 }
@@ -316,7 +316,7 @@ fieldset.cond-item{
   align-items:center;
   gap:10px;
   padding:12px 16px;
-  border-radius:2px;
+  border-radius:var(--radius-control);
   border:1px solid transparent;
   font-size:13.5px;
   margin-top:16px;
@@ -328,9 +328,9 @@ fieldset.cond-item{
 }
 @keyframes spin{ to{ transform:rotate(360deg); } }
 .status-banner.is-loading{background:var(--sand); border-color:var(--line); color:var(--ink);}
-.status-banner.is-success{background:#E6EFE9; border-color:var(--ocean-line); color:var(--ocean-deep);}
-.status-banner.is-warning{background:#FBF1DE; border-color:var(--amber); color:var(--amber-deep);}
-.status-banner.is-error{background:#F3E4DE; border-color:var(--coral); color:var(--coral);}
+.status-banner.is-success{background:var(--success-bg); border-color:var(--ocean-line); color:var(--ocean-deep);}
+.status-banner.is-warning{background:var(--warning-bg); border-color:var(--warning); color:var(--warning-deep);}
+.status-banner.is-error{background:var(--danger-bg); border-color:var(--coral); color:var(--coral);}
 
 .form-actions{display:flex; gap:10px; justify-content:flex-end; margin-top:6px; flex-wrap:wrap;}
 

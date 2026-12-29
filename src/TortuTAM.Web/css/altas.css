@@ -3,7 +3,7 @@
   padding:9px 10px;
   min-height:var(--touch-target-min);
   border:1px solid var(--line);
-  border-radius:2px;
+  border-radius:var(--radius-control);
   background:var(--paper);
   color:var(--ink);
   width:100%;
@@ -17,7 +17,7 @@
 .altas-acciones{display:flex; gap:8px;}
 .altas-acciones .btn{min-height:var(--touch-target-min);}
 .altas-rechazar{color:var(--coral); border-color:var(--coral);}
-.altas-rechazar:hover{background:#F3E4DE;}
+.altas-rechazar:hover{background:var(--danger-bg);}
 
 .altas-tabla[hidden]{display:none;}
 

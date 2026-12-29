@@ -33,7 +33,7 @@
      marcadores en canvas/SVG y necesita el valor final, no la variable CSS. */
   var ESTATUS_META = {
     sin_coordenadas: { etiqueta: 'Sin coordenadas', token: null, claseDot: 'legend-dot--sin-coordenadas', claseLista: 'is-sin-coordenadas' },
-    sin_limpieza: { etiqueta: 'Sin limpieza registrada', token: '--amber', claseDot: 'legend-dot--sin-limpieza', claseLista: 'is-sin-limpieza' },
+    sin_limpieza: { etiqueta: 'Sin limpieza registrada', token: '--warning', claseDot: 'legend-dot--sin-limpieza', claseLista: 'is-sin-limpieza' },
     limpiado_sin_conteo: { etiqueta: 'Limpiado, sin conteo', token: '--ink-soft', claseDot: 'legend-dot--sin-conteo', claseLista: 'is-sin-conteo' },
     limpiado_exito_alto: { etiqueta: 'Limpiado, éxito alto', token: '--ocean-mid', claseDot: 'legend-dot--exito-alto', claseLista: 'is-exito-alto' },
     limpiado_exito_bajo: { etiqueta: 'Limpiado, éxito bajo', token: '--coral', claseDot: 'legend-dot--exito-bajo', claseLista: 'is-exito-bajo' }

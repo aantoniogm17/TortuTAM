@@ -14,7 +14,7 @@
   min-height:var(--touch-target-min);
   padding:8px 12px;
   border:1px solid var(--line);
-  border-radius:2px;
+  border-radius:var(--radius-control);
   background:#fff;
   color:var(--ink);
   font-size:13.5px;
@@ -116,13 +116,13 @@ fieldset.gi-row{
 .select-row select{flex:1; min-width:0;}
 .select-row .btn{white-space:nowrap;}
 
-.hint.is-aviso{color:var(--amber-deep);}
+.hint.is-aviso{color:var(--warning-deep);}
 
 .field textarea.textarea-largo{min-height:180px;}
 
 /* ---------- Estados en listados ---------- */
-.pill.is-ok{background:#E6EFE9; color:var(--ocean-deep);}
-.pill.is-pendiente{background:#FBF1DE; color:var(--amber-deep);}
+.pill.is-ok{background:var(--success-bg); color:var(--ocean-deep);}
+.pill.is-pendiente{background:var(--warning-bg); color:var(--warning-deep);}
 .pill.is-na{background:var(--sand); color:var(--ink-soft);}
 
 /* ---------- Responsive ---------- */

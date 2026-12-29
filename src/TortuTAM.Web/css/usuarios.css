@@ -18,7 +18,7 @@
   font-weight:600;
 }
 .usuarios-estado.is-activa{color:var(--ink); background:var(--sand-dark);}
-.usuarios-estado.is-desactivada{color:var(--coral); border-color:var(--coral); background:#F3E4DE;}
+.usuarios-estado.is-desactivada{color:var(--coral); border-color:var(--coral); background:var(--danger-bg);}
 
 .usuarios-estado.is-traslado{color:var(--ink); border-color:var(--ink); background:#fff;}
 
@@ -27,14 +27,14 @@
   font-weight:600;
   color:var(--ink-soft);
   border:1px solid var(--line);
-  border-radius:2px;
+  border-radius:var(--radius-control);
   padding:0 6px;
 }
 
 .usuarios-acciones{display:flex; gap:8px;}
 .usuarios-acciones .btn{min-height:var(--touch-target-min);}
 .usuarios-desactivar{color:var(--coral); border-color:var(--coral);}
-.usuarios-desactivar:hover{background:#F3E4DE;}
+.usuarios-desactivar:hover{background:var(--danger-bg);}
 
 .usuarios-dialogo{
   width:min(480px, calc(100vw - 24px));

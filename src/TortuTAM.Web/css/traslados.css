@@ -35,12 +35,12 @@
 }
 .traslados-estado.is-pendiente{color:var(--ink); background:var(--sand-dark);}
 .traslados-estado.is-aceptada{color:var(--ink); border-color:var(--ink);}
-.traslados-estado.is-rechazada{color:var(--coral); border-color:var(--coral); background:#F3E4DE;}
+.traslados-estado.is-rechazada{color:var(--coral); border-color:var(--coral); background:var(--danger-bg);}
 
 .traslados-acciones{display:flex; gap:8px;}
 .traslados-acciones .btn{min-height:var(--touch-target-min);}
 .traslados-rechazar{color:var(--coral); border-color:var(--coral);}
-.traslados-rechazar:hover{background:#F3E4DE;}
+.traslados-rechazar:hover{background:var(--danger-bg);}
 
 @media (max-width:760px){
   .traslados-filtros{max-width:none;}
