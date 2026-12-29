@@ -734,46 +734,50 @@
             <h3>Datos generales</h3>
             <div class="field-grid">
               <div class="field">
-                <label for="l_numero">No. de ficha *</label>
-                <input type="text" id="l_numero" name="l_numero" required aria-describedby="err_l_numero l_numeroHint">
+                <label for="l_ficha_anidacion">Ficha de anidación</label>
+                <input type="text" id="l_ficha_anidacion" name="l_ficha_anidacion" autocomplete="off" aria-describedby="l_fichaAnidacionHint">
+                <span class="hint" id="l_fichaAnidacionHint">Escribe el número y se llenan los datos del nido.</span>
+              </div>
+              <div class="field">
+                <label for="l_numero">No. de ficha <span class="req">*</span></label>
+                <input type="text" id="l_numero" name="l_numero" required aria-describedby="err_l_numero">
                 <span class="field-error" id="err_l_numero"></span>
-                <span class="hint" id="l_numeroHint"></span>
               </div>
               <div class="field">
                 <label for="l_playa">Playa</label>
-                <select id="l_playa" name="l_playa">
+                <select id="l_playa" name="l_playa" data-autollenado>
                   <option value="">Cargando...</option>
                 </select>
               </div>
               <div class="field">
                 <label for="l_corral">Corral</label>
-                <input type="text" id="l_corral" name="l_corral">
-              </div>
-              <div class="field">
-                <label for="l_nido">Nido</label>
-                <input type="text" id="l_nido" name="l_nido">
+                <input type="text" id="l_corral" name="l_corral" data-autollenado>
               </div>
             </div>
             <div class="field-grid">
+              <div class="field">
+                <label for="l_nido">Nido</label>
+                <input type="text" id="l_nido" name="l_nido" data-autollenado>
+              </div>
               <div class="field">
                 <label for="l_fecha_emergencia">Fecha 1a. emergencia</label>
                 <input type="date" id="l_fecha_emergencia" name="l_fecha_emergencia">
               </div>
               <div class="field">
-                <label for="l_fecha_limpieza">Fecha de limpieza *</label>
+                <label for="l_fecha_limpieza">Fecha de limpieza <span class="req">*</span></label>
                 <input type="date" id="l_fecha_limpieza" name="l_fecha_limpieza" required aria-describedby="err_l_fecha_limpieza">
                 <span class="field-error" id="err_l_fecha_limpieza"></span>
               </div>
               <div class="field">
                 <label for="l_especie">Especie</label>
-                <select id="l_especie" name="l_especie">
+                <select id="l_especie" name="l_especie" data-autollenado>
                   <option value="">Cargando...</option>
                 </select>
               </div>
             </div>
             <div class="field">
               <label for="l_uso_nido">Uso de nido</label>
-              <select id="l_uso_nido" name="l_uso_nido">
+              <select id="l_uso_nido" name="l_uso_nido" data-autollenado>
                 <option value="">Cargando...</option>
               </select>
             </div>
@@ -781,16 +785,16 @@
 
           <div class="form-section">
             <h3>Ubicación</h3>
-            <p class="hint">La ubicación del nido es obligatoria en la limpieza, incluso si ya quedó registrada en la ficha de anidación.</p>
+            <p class="hint">Se toma de la ficha de anidación cuando la tiene registrada; si no, captúrala aquí. Es obligatoria.</p>
             <div class="locate-row">
               <div class="field">
-                <label for="l_lat">Latitud *</label>
-                <input type="number" step="0.000001" inputmode="decimal" id="l_lat" name="l_lat" placeholder="22.2553" required aria-describedby="err_l_lat">
+                <label for="l_lat">Latitud <span class="req">*</span></label>
+                <input type="number" step="0.000001" inputmode="decimal" id="l_lat" name="l_lat" required data-autollenado aria-describedby="err_l_lat">
                 <span class="field-error" id="err_l_lat"></span>
               </div>
               <div class="field">
-                <label for="l_lng">Longitud *</label>
-                <input type="number" step="0.000001" inputmode="decimal" id="l_lng" name="l_lng" placeholder="-97.8611" required aria-describedby="err_l_lng">
+                <label for="l_lng">Longitud <span class="req">*</span></label>
+                <input type="number" step="0.000001" inputmode="decimal" id="l_lng" name="l_lng" required data-autollenado aria-describedby="err_l_lng">
                 <span class="field-error" id="err_l_lng"></span>
               </div>
               <button type="button" class="btn ghost" id="l_locateBtn">

@@ -299,36 +299,109 @@
 
   /* ---------------- Vinculo con la ficha de anidacion ---------------- */
 
-  var numeroInput = document.getElementById('l_numero');
-  var numeroHint = document.getElementById('l_numeroHint');
+  /* "Ficha de anidación" (issue #78): al escribir el número se busca la
+     ficha y se llenan playa, corral, nido, especie, uso de nido y
+     ubicación. Los campos llenados quedan bloqueados mientras la ficha
+     esté vinculada; si no se encuentra (o no hay señal) se capturan a
+     mano. El "No. de ficha" de la limpieza es otro número (ver #106). */
+  var fichaAnidacionInput = document.getElementById('l_ficha_anidacion');
+  var fichaAnidacionHint = document.getElementById('l_fichaAnidacionHint');
   var fichaIdInput = document.getElementById('l_ficha_id');
+  var TEXTO_FICHA_DEFECTO = fichaAnidacionHint ? fichaAnidacionHint.textContent : '';
+  var busquedaFicha = 0;
+
+  function camposAutollenado(){
+    return Array.prototype.slice.call(form.querySelectorAll('[data-autollenado]'));
+  }
+
+  function bloquearCampo(el, bloquear){
+    if(el.tagName === 'SELECT'){ el.disabled = bloquear; }
+    else { el.readOnly = bloquear; }
+    el.classList.toggle('is-autollenado', bloquear);
+  }
+
+  function setFichaHint(texto, tipo){
+    if(!fichaAnidacionHint) return;
+    fichaAnidacionHint.textContent = texto;
+    fichaAnidacionHint.className = 'hint' + (tipo ? ' is-' + tipo : '');
+  }
 
   function limpiarFichaEncontrada(){
     if(fichaIdInput){ fichaIdInput.value = ''; }
-    if(numeroHint){ numeroHint.textContent = ''; numeroHint.className = 'hint'; }
+    /* Lo que vino de otra ficha se borra para no guardar datos de un nido
+       distinto; lo capturado a mano (sin bloqueo) se respeta. */
+    camposAutollenado().forEach(function(el){
+      if(el.classList.contains('is-autollenado')){
+        el.value = '';
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      bloquearCampo(el, false);
+    });
+    var btnUbicacion = document.getElementById('l_locateBtn');
+    if(btnUbicacion){ btnUbicacion.disabled = false; }
+    setFichaHint(TEXTO_FICHA_DEFECTO);
   }
 
-  if(numeroInput){
-    numeroInput.addEventListener('input', limpiarFichaEncontrada);
-    numeroInput.addEventListener('blur', function(){
-      var numero = numeroInput.value.trim();
-      limpiarFichaEncontrada();
-      if(!numero || !api) return;
-      api.listarFichas({ numeroFicha: numero, page: 1, pageSize: 5 }).then(function(resp){
-        var elementos = (resp && resp.elementos) || [];
-        var exacto = elementos.filter(function(f){ return f.numeroFicha === numero; });
-        if(exacto.length === 1){
-          if(fichaIdInput){ fichaIdInput.value = exacto[0].id; }
-          if(numeroHint){ numeroHint.textContent = 'Ficha encontrada y vinculada.'; numeroHint.className = 'hint is-ok'; }
-        }else if(elementos.length === 0){
-          if(numeroHint){
-            numeroHint.textContent = 'No se encontró una ficha con ese número; se guardará solo con el número capturado.';
-            numeroHint.className = 'hint';
-          }
-        }
-      }).catch(function(){
-        /* sin conexion o error al buscar: no bloquea el guardado, solo queda sin vincular */
-      });
+  function asignar(id, valor){
+    var el = document.getElementById(id);
+    if(!el || valor === null || valor === undefined || valor === '') return false;
+    el.value = String(valor);
+    if(el.value !== String(valor)) return false; /* opción inexistente en un select */
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    bloquearCampo(el, true);
+    return true;
+  }
+
+  function aplicarFichaAnidacion(detalle){
+    if(fichaIdInput){ fichaIdInput.value = detalle.id; }
+    asignar('l_playa', detalle.playaId);
+    asignar('l_corral', detalle.corral);
+    asignar('l_nido', detalle.numeroNido);
+    asignar('l_especie', detalle.especieCodigo);
+    asignar('l_uso_nido', detalle.usoNidoCodigo);
+    var conUbicacion = asignar('l_lat', detalle.latitud) & asignar('l_lng', detalle.longitud);
+    if(conUbicacion){
+      var btnUbicacion = document.getElementById('l_locateBtn');
+      if(btnUbicacion){ btnUbicacion.disabled = true; }
+      clearFieldError('l_lat');
+      clearFieldError('l_lng');
+      setGeoStatus('Ubicación tomada de la ficha de anidación.', 'ok');
+    }
+    setFichaHint('Ficha ' + detalle.numeroFicha + ' vinculada; los datos del nido se tomaron de ella.' +
+      (conUbicacion ? '' : ' No tiene ubicación registrada: captúrala abajo.'), 'ok');
+  }
+
+  function buscarFichaAnidacion(){
+    var numero = fichaAnidacionInput.value.trim();
+    limpiarFichaEncontrada();
+    if(!numero || !api) return;
+    var turno = ++busquedaFicha;
+    setFichaHint('Buscando ficha…');
+    api.listarFichas({ numeroFicha: numero, page: 1, pageSize: 5 }).then(function(resp){
+      if(turno !== busquedaFicha) return null;
+      var elementos = (resp && resp.elementos) || [];
+      var exacto = elementos.filter(function(f){ return f.numeroFicha === numero; });
+      if(exacto.length !== 1){
+        setFichaHint('No se encontró una ficha de anidación con ese número; captura los datos del nido a mano.');
+        return null;
+      }
+      return api.obtenerFicha(exacto[0].id);
+    }).then(function(detalle){
+      if(detalle && turno === busquedaFicha && fichaAnidacionInput.value.trim() === numero){
+        aplicarFichaAnidacion(detalle);
+      }
+    }).catch(function(){
+      if(turno !== busquedaFicha) return;
+      setFichaHint('Sin conexión para buscar la ficha; captura los datos del nido a mano.');
+    });
+  }
+
+  if(fichaAnidacionInput){
+    fichaAnidacionInput.addEventListener('input', function(){ busquedaFicha++; limpiarFichaEncontrada(); });
+    fichaAnidacionInput.addEventListener('change', buscarFichaAnidacion);
+    fichaAnidacionInput.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); buscarFichaAnidacion(); }
     });
   }
 
