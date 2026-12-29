@@ -8,8 +8,8 @@
 .sidebar{
   width:var(--sidebar-width);
   flex-shrink:0;
-  background:var(--ocean-deep);
-  color:var(--sand);
+  background:linear-gradient(180deg, var(--ocean-deep) 0%, var(--ocean-mid) 100%);
+  color:var(--on-green);
   padding:26px 20px;
   display:flex;
   flex-direction:column;
@@ -18,8 +18,8 @@
 
 .brand{display:flex; gap:12px; align-items:flex-start;}
 .brand-mark{width:34px; height:34px; flex-shrink:0; margin-top:2px;}
-.brand-text .name{font-family:var(--font-display); font-size:16.5px; line-height:1.25; color:var(--sand); font-weight:600;}
-.brand-text .sub{font-size:11.5px; color:#9FB6AC; margin-top:4px; letter-spacing:.02em;}
+.brand-text .name{font-family:var(--font-display); font-size:16.5px; line-height:1.25; color:var(--on-green); font-weight:600;}
+.brand-text .sub{font-size:11.5px; color:var(--on-green-soft); margin-top:4px; letter-spacing:.02em;}
 
 .primary-nav{display:flex; flex-direction:column; gap:2px;}
 
@@ -28,11 +28,11 @@
   min-height:var(--touch-target-min);
   width:100%;
   padding:10px 12px;
-  border-radius:2px;
+  border-radius:var(--radius-control);
   background:none;
   border:none;
   border-left:2px solid transparent;
-  color:#CDE0D8;
+  color:var(--on-green-soft);
   cursor:pointer;
   font-size:14.5px;
   font-family:inherit;
@@ -41,7 +41,7 @@
 }
 .nav-item svg{width:16px; height:16px; opacity:.85; flex-shrink:0;}
 .nav-item:hover{background:rgba(255,255,255,.06); color:#fff;}
-.nav-item.active{background:rgba(255,255,255,.09); color:#fff; border-left-color:var(--amber);}
+.nav-item.active{background:rgba(255,255,255,.14); color:#fff; border-left-color:var(--accent-on-green); font-weight:600;}
 
 /* ---------- Indicador de sincronizacion (issue #15) ---------- */
 .sync-indicator{
@@ -49,31 +49,67 @@
   align-items:center;
   gap:8px;
   padding:8px 10px;
-  border-radius:2px;
+  border-radius:var(--radius-control);
   background:rgba(255,255,255,.06);
   font-size:12px;
-  color:#CDE0D8;
+  color:var(--on-green-soft);
 }
 .sync-dot{
   width:8px;
   height:8px;
   border-radius:50%;
-  background:var(--ocean-line);
+  background:var(--accent-on-green);
   flex-shrink:0;
 }
 .sync-indicator.is-offline .sync-dot,
 .sync-indicator.is-atencion .sync-dot{background:var(--coral);}
-.sync-indicator.is-pendiente .sync-dot{background:var(--amber);}
+.sync-indicator.is-pendiente .sync-dot{background:var(--warning);}
 .sync-text{
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
 }
 
-.sidebar-footer{
+/* ---------- Sesión y cerrar sesión ---------- */
+.session-box{
   margin-top:auto;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding-top:16px;
+  border-top:1px solid rgba(255,255,255,.12);
+}
+.session-user{
+  font-size:13px;
+  color:var(--on-green-soft);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.session-user:empty{display:none;}
+.session-logout{
+  display:inline-flex;
+  align-self:flex-start;
+  align-items:center;
+  min-height:32px;
+  width:auto;
+  padding:5px 12px;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:var(--radius-control);
+  background:none;
+  color:#fff;
+  font-family:inherit;
+  font-size:13px;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .15s ease;
+}
+.session-logout:hover{background:rgba(255,255,255,.08);}
+.session-logout:disabled{opacity:.6; cursor:wait;}
+
+.sidebar-footer{
   font-size:11.5px;
-  color:#7E9A8F;
+  color:var(--on-green-soft); opacity:.75;
   line-height:1.5;
 }
 
@@ -89,6 +125,12 @@
 
 .view-header{margin-bottom:26px;}
 .view-header h1{font-size:26px; font-weight:600;}
+
+/* En escritorio el menú queda fijo a la altura de la ventana para que
+   "Cerrar sesión" siempre esté visible abajo, sin importar el largo de la vista. */
+@media (min-width:761px){
+  .sidebar{position:sticky; top:0; height:100vh; height:100dvh; overflow-y:auto;}
+}
 
 /* ---------- Responsive ---------- */
 @media (max-width:980px){
@@ -129,13 +171,16 @@
     border-left:none;
     border-bottom:2px solid transparent;
   }
-  .nav-item.active{border-left:none; border-bottom-color:var(--amber);}
+  .nav-item.active{border-left:none; border-bottom-color:var(--accent-on-green);}
   .sidebar-footer{display:none;}
   .sync-indicator{
     flex-shrink:0;
     margin-left:auto;
     padding:6px 8px;
   }
+  /* En teléfono: solo el botón, junto al indicador de sincronización. */
+  .session-box{margin-top:0; padding-top:0; border-top:0; flex-shrink:0;}
+  .session-user{display:none;}
   .sync-text{max-width:130px;}
   .main{padding:22px 16px 50px;}
   .view-header h1{font-size:21px;}
@@ -143,5 +188,8 @@
 
 @media (max-width:480px){
   .main{padding:18px 14px 44px;}
-  .sync-text{max-width:80px;}
+  /* Sin ancho para texto: queda el punto de color; el texto sigue
+     disponible para lectores de pantalla y como tooltip. */
+  .sync-text{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
+  .sync-indicator{padding:0; width:var(--touch-target-min); min-height:var(--touch-target-min); justify-content:center;}
 }

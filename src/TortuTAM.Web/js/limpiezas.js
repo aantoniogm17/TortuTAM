@@ -396,7 +396,7 @@
       + kv('Otros', textoSiNo(detalle.otros))
       + '</div></div>';
 
-    html += '<div class="detail-block"><h4>Detalle / observaciones</h4><p class="detail-text">' + escapeHtml(detalle.otrosDetalle || 'Sin observaciones.') + '</p></div>';
+    html += '<div class="detail-block"><h4>Observaciones</h4><p class="detail-text">' + escapeHtml(detalle.otrosDetalle || 'Sin observaciones.') + '</p></div>';
 
     if(formUtils()){ html += formUtils().bloqueEvidencia(); }
 

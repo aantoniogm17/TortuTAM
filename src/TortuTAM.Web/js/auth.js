@@ -65,6 +65,30 @@
     return true;
   }
 
+  /* "Recordarme" (issue #78). Marcado (por defecto): la sesión queda
+     guardada en el dispositivo, necesario para trabajar sin señal en campo.
+     Desmarcado: se deja una marca en localStorage y otra en sessionStorage;
+     al cerrar el navegador sessionStorage se borra y js/api.js, que carga
+     primero, cierra la sesión al detectar la marca huérfana. */
+  var SESION_TEMPORAL_KEY = 'tortutam_sesion_temporal';
+  var SESION_ACTIVA_KEY = 'tortutam_sesion_activa';
+
+  function recordarme(){
+    var chk = document.getElementById('login_recordarme');
+    return !chk || chk.checked;
+  }
+
+  function marcarSesionTemporal(temporal){
+    try{
+      if(temporal){
+        localStorage.setItem(SESION_TEMPORAL_KEY, '1');
+        sessionStorage.setItem(SESION_ACTIVA_KEY, '1');
+      } else {
+        localStorage.removeItem(SESION_TEMPORAL_KEY);
+      }
+    }catch(e){ /* sin almacenamiento la sesión queda como persistente */ }
+  }
+
   function mostrarAcceso(){
     appShell.hidden = true;
     authScreen.hidden = false;
@@ -81,37 +105,69 @@
     mostrarAcceso();
   }
 
-  /* ---------------- Pestañas login / registro ---------------- */
+  /* ---------------- Cerrar sesión ---------------- */
 
-  var tabLogin = document.getElementById('authTabLogin');
-  var tabRegistro = document.getElementById('authTabRegistro');
+  var sessionUser = document.getElementById('sessionUser');
+  var logoutBtn = document.getElementById('logoutBtn');
+
+  if(sessionUser){
+    try{ sessionUser.textContent = localStorage.getItem(NOMBRE_KEY) || ''; }catch(e){}
+  }
+
+  function borrarSesion(){
+    [TOKEN_KEY, NOMBRE_KEY, ROLES_KEY, PLAYA_KEY, ESTADO_KEY, 'tortutam_sesion_temporal'].forEach(function(k){
+      try{ localStorage.removeItem(k); }catch(e){}
+    });
+    try{ sessionStorage.removeItem('tortutam_sesion_activa'); }catch(e){}
+  }
+
+  /* El token es un JWT sin estado en el servidor: cerrar sesión es borrarlo
+     del dispositivo. Si hay registros sin sincronizar se avisa antes, porque
+     la cola offline los enviaría con la cuenta que inicie sesión después. */
+  if(logoutBtn){
+    logoutBtn.addEventListener('click', function(){
+      var cola = window.TortuTAM && window.TortuTAM.syncQueue;
+      var conteo = cola ? cola.contarPendientes() : Promise.resolve({ total: 0 });
+      logoutBtn.disabled = true;
+      conteo.then(function(c){
+        var total = (c && c.total) || 0;
+        var mensaje = total > 0
+          ? 'Hay ' + total + (total === 1 ? ' registro' : ' registros') + ' sin sincronizar en este dispositivo. ' +
+            'Si cierras sesión se enviarán con la próxima cuenta que inicie sesión aquí. ¿Cerrar sesión de todos modos?'
+          : '¿Cerrar sesión?';
+        if(!window.confirm(mensaje)){
+          logoutBtn.disabled = false;
+          return;
+        }
+        borrarSesion();
+        location.reload();
+      }).catch(function(){
+        logoutBtn.disabled = false;
+      });
+    });
+  }
+
+  /* ---------------- Vistas login / registro ---------------- */
+
   var panelLogin = document.getElementById('authPanelLogin');
   var panelRegistro = document.getElementById('authPanelRegistro');
   var goToRegistro = document.getElementById('goToRegistro');
   var goToLogin = document.getElementById('goToLogin');
 
-  function cambiarTab(activa){
+  /* Sin pestañas: la pantalla abre en "Iniciar sesión" y el enlace
+     "Crear una" / "Inicia sesión" alterna entre las dos vistas. Al cambiar
+     se enfoca el título para que el lector de pantalla anuncie la vista. */
+  function cambiarVista(activa){
     var esLogin = activa === 'login';
-
-    tabLogin.classList.toggle('active', esLogin);
-    tabLogin.setAttribute('aria-selected', esLogin ? 'true' : 'false');
-    tabLogin.tabIndex = esLogin ? 0 : -1;
-
-    tabRegistro.classList.toggle('active', !esLogin);
-    tabRegistro.setAttribute('aria-selected', !esLogin ? 'true' : 'false');
-    tabRegistro.tabIndex = esLogin ? -1 : 0;
-
     panelLogin.hidden = !esLogin;
     panelRegistro.hidden = esLogin;
-
-    var campoFoco = document.getElementById(esLogin ? 'login_email' : 'reg_nombre');
-    if(campoFoco){ campoFoco.focus(); }
+    window.scrollTo(0, 0);
+    var titulo = document.getElementById(esLogin ? 'authLoginTitle' : 'authRegistroTitle');
+    if(titulo){ titulo.focus(); }
   }
 
-  tabLogin.addEventListener('click', function(){ cambiarTab('login'); });
-  tabRegistro.addEventListener('click', function(){ cambiarTab('registro'); });
-  if(goToRegistro){ goToRegistro.addEventListener('click', function(){ cambiarTab('registro'); }); }
-  if(goToLogin){ goToLogin.addEventListener('click', function(){ cambiarTab('login'); }); }
+  if(goToRegistro){ goToRegistro.addEventListener('click', function(){ cambiarVista('registro'); }); }
+  if(goToLogin){ goToLogin.addEventListener('click', function(){ cambiarVista('login'); }); }
 
   /* ---------------- Playas del registro ---------------- */
 
@@ -132,7 +188,6 @@
     });
   }
 
-  tabRegistro.addEventListener('click', cargarPlayasRegistro);
   if(goToRegistro){ goToRegistro.addEventListener('click', cargarPlayasRegistro); }
 
   /* ---------------- Mostrar / ocultar contraseña ---------------- */
@@ -274,7 +329,7 @@
         return;
       }
 
-      setStatus(loginStatus, 'Entrando...', 'loading');
+      setStatus(loginStatus, 'Iniciando sesión…', 'loading');
       loginSubmitBtn.disabled = true;
 
       api.login(val('login_email'), val('login_password')).then(function(data){
@@ -289,6 +344,7 @@
           setStatus(loginStatus, 'No se pudo guardar la sesión en este navegador (almacenamiento bloqueado o modo privado). Habilita el almacenamiento local e intenta de nuevo.', 'error');
           return;
         }
+        marcarSesionTemporal(!recordarme());
         clearStatus(loginStatus);
         location.reload();
       }).catch(function(err){
@@ -381,7 +437,7 @@
         clearStatus(registroStatus);
         registroForm.reset();
         actualizarRequisitos();
-        cambiarTab('login');
+        cambiarVista('login');
         setStatus(loginStatus, 'Su cuenta se encuentra en revisión', 'success');
       }).catch(function(err){
         registroSubmitBtn.disabled = false;

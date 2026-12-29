@@ -26,7 +26,7 @@
   flex-shrink:0;
   background:var(--line);
 }
-.legend-dot--sin-limpieza{background:var(--amber);}
+.legend-dot--sin-limpieza{background:var(--warning);}
 .legend-dot--sin-conteo{background:var(--ink-soft);}
 .legend-dot--exito-alto{background:var(--ocean-mid);}
 .legend-dot--exito-bajo{background:var(--coral);}
@@ -57,7 +57,7 @@
   justify-content:center;
   padding:20px;
   text-align:center;
-  background:rgba(251,248,239,.92);
+  background:rgba(255,255,255,.94);
 }
 .map-empty-overlay[hidden]{display:none;}
 .map-empty-overlay p{margin:0; font-size:13.5px; color:var(--ink-soft); max-width:280px;}
@@ -118,7 +118,7 @@
 .map-side .empty-state{border:none; border-radius:0; padding:40px 18px;}
 
 /* ---------- Popups y controles de Leaflet ---------- */
-.leaflet-popup-content-wrapper{border-radius:2px;}
+.leaflet-popup-content-wrapper{border-radius:var(--radius-control);}
 .leaflet-popup-content{font-family:var(--font-body); font-size:13px; margin:12px 14px;}
 .leaflet-popup-content b{font-family:var(--font-display); font-size:14.5px; color:var(--ocean-deep);}
 .popup-row{display:flex; justify-content:space-between; gap:14px; padding:2px 0;}

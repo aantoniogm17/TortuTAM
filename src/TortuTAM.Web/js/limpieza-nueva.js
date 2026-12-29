@@ -158,17 +158,33 @@
     var tr = document.createElement('tr');
     tr.dataset.categoria = cat.codigo;
 
+    /* El flex va en un div interno: con display:flex en el <td> la celda
+       deja de comportarse como celda y las filas se desalinean. */
     var tdNombre = document.createElement('td');
-    tdNombre.className = 'cat-name';
-    var span = document.createElement('span');
-    span.textContent = cat.descripcion || cat.codigo;
-    tdNombre.appendChild(span);
+    var nombre = document.createElement('div');
+    nombre.className = 'cat-name';
+    /* "Crías eclosionando · Muertas": lo que cambia de fila a fila
+       ("Muertas") es el título y lo que se repite ("Crías eclosionando")
+       queda como subtítulo debajo. */
+    var descripcion = cat.descripcion || cat.codigo;
+    var partes = String(descripcion).split(' · ');
+    var titulo = document.createElement('span');
+    titulo.className = 'cat-titulo';
+    titulo.textContent = partes.length > 1 ? partes.slice(1).join(' · ') : descripcion;
+    nombre.appendChild(titulo);
+    if(partes.length > 1){
+      var subtitulo = document.createElement('span');
+      subtitulo.className = 'cat-subtitulo';
+      subtitulo.textContent = partes[0];
+      nombre.appendChild(subtitulo);
+    }
     if(cat.soloTotal){
       var nota = document.createElement('span');
       nota.className = 'cat-note';
       nota.textContent = 'Solo total';
-      tdNombre.appendChild(nota);
+      nombre.appendChild(nota);
     }
+    tdNombre.appendChild(nombre);
     tr.appendChild(tdNombre);
 
     ['normales', 'albina', 'deforme', 'albinasDeformes'].forEach(function(campo){
@@ -283,36 +299,109 @@
 
   /* ---------------- Vinculo con la ficha de anidacion ---------------- */
 
-  var numeroInput = document.getElementById('l_numero');
-  var numeroHint = document.getElementById('l_numeroHint');
+  /* "Ficha de anidación" (issue #78): al escribir el número se busca la
+     ficha y se llenan playa, corral, nido, especie, uso de nido y
+     ubicación. Los campos llenados quedan bloqueados mientras la ficha
+     esté vinculada; si no se encuentra (o no hay señal) se capturan a
+     mano. El "No. de ficha" de la limpieza es otro número (ver #106). */
+  var fichaAnidacionInput = document.getElementById('l_ficha_anidacion');
+  var fichaAnidacionHint = document.getElementById('l_fichaAnidacionHint');
   var fichaIdInput = document.getElementById('l_ficha_id');
+  var TEXTO_FICHA_DEFECTO = fichaAnidacionHint ? fichaAnidacionHint.textContent : '';
+  var busquedaFicha = 0;
+
+  function camposAutollenado(){
+    return Array.prototype.slice.call(form.querySelectorAll('[data-autollenado]'));
+  }
+
+  function bloquearCampo(el, bloquear){
+    if(el.tagName === 'SELECT'){ el.disabled = bloquear; }
+    else { el.readOnly = bloquear; }
+    el.classList.toggle('is-autollenado', bloquear);
+  }
+
+  function setFichaHint(texto, tipo){
+    if(!fichaAnidacionHint) return;
+    fichaAnidacionHint.textContent = texto;
+    fichaAnidacionHint.className = 'hint' + (tipo ? ' is-' + tipo : '');
+  }
 
   function limpiarFichaEncontrada(){
     if(fichaIdInput){ fichaIdInput.value = ''; }
-    if(numeroHint){ numeroHint.textContent = ''; numeroHint.className = 'hint'; }
+    /* Lo que vino de otra ficha se borra para no guardar datos de un nido
+       distinto; lo capturado a mano (sin bloqueo) se respeta. */
+    camposAutollenado().forEach(function(el){
+      if(el.classList.contains('is-autollenado')){
+        el.value = '';
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      bloquearCampo(el, false);
+    });
+    var btnUbicacion = document.getElementById('l_locateBtn');
+    if(btnUbicacion){ btnUbicacion.disabled = false; }
+    setFichaHint(TEXTO_FICHA_DEFECTO);
   }
 
-  if(numeroInput){
-    numeroInput.addEventListener('input', limpiarFichaEncontrada);
-    numeroInput.addEventListener('blur', function(){
-      var numero = numeroInput.value.trim();
-      limpiarFichaEncontrada();
-      if(!numero || !api) return;
-      api.listarFichas({ numeroFicha: numero, page: 1, pageSize: 5 }).then(function(resp){
-        var elementos = (resp && resp.elementos) || [];
-        var exacto = elementos.filter(function(f){ return f.numeroFicha === numero; });
-        if(exacto.length === 1){
-          if(fichaIdInput){ fichaIdInput.value = exacto[0].id; }
-          if(numeroHint){ numeroHint.textContent = 'Ficha encontrada y vinculada.'; numeroHint.className = 'hint is-ok'; }
-        }else if(elementos.length === 0){
-          if(numeroHint){
-            numeroHint.textContent = 'No se encontró una ficha con ese número; se guardará solo con el número capturado.';
-            numeroHint.className = 'hint';
-          }
-        }
-      }).catch(function(){
-        /* sin conexion o error al buscar: no bloquea el guardado, solo queda sin vincular */
-      });
+  function asignar(id, valor){
+    var el = document.getElementById(id);
+    if(!el || valor === null || valor === undefined || valor === '') return false;
+    el.value = String(valor);
+    if(el.value !== String(valor)) return false; /* opción inexistente en un select */
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    bloquearCampo(el, true);
+    return true;
+  }
+
+  function aplicarFichaAnidacion(detalle){
+    if(fichaIdInput){ fichaIdInput.value = detalle.id; }
+    asignar('l_playa', detalle.playaId);
+    asignar('l_corral', detalle.corral);
+    asignar('l_nido', detalle.numeroNido);
+    asignar('l_especie', detalle.especieCodigo);
+    asignar('l_uso_nido', detalle.usoNidoCodigo);
+    var conUbicacion = asignar('l_lat', detalle.latitud) & asignar('l_lng', detalle.longitud);
+    if(conUbicacion){
+      var btnUbicacion = document.getElementById('l_locateBtn');
+      if(btnUbicacion){ btnUbicacion.disabled = true; }
+      clearFieldError('l_lat');
+      clearFieldError('l_lng');
+      setGeoStatus('Ubicación tomada de la ficha de anidación.', 'ok');
+    }
+    setFichaHint('Ficha ' + detalle.numeroFicha + ' vinculada; los datos del nido se tomaron de ella.' +
+      (conUbicacion ? '' : ' No tiene ubicación registrada: captúrala abajo.'), 'ok');
+  }
+
+  function buscarFichaAnidacion(){
+    var numero = fichaAnidacionInput.value.trim();
+    limpiarFichaEncontrada();
+    if(!numero || !api) return;
+    var turno = ++busquedaFicha;
+    setFichaHint('Buscando ficha…');
+    api.listarFichas({ numeroFicha: numero, page: 1, pageSize: 5 }).then(function(resp){
+      if(turno !== busquedaFicha) return null;
+      var elementos = (resp && resp.elementos) || [];
+      var exacto = elementos.filter(function(f){ return f.numeroFicha === numero; });
+      if(exacto.length !== 1){
+        setFichaHint('No se encontró una ficha de anidación con ese número; captura los datos del nido a mano.');
+        return null;
+      }
+      return api.obtenerFicha(exacto[0].id);
+    }).then(function(detalle){
+      if(detalle && turno === busquedaFicha && fichaAnidacionInput.value.trim() === numero){
+        aplicarFichaAnidacion(detalle);
+      }
+    }).catch(function(){
+      if(turno !== busquedaFicha) return;
+      setFichaHint('Sin conexión para buscar la ficha; captura los datos del nido a mano.');
+    });
+  }
+
+  if(fichaAnidacionInput){
+    fichaAnidacionInput.addEventListener('input', function(){ busquedaFicha++; limpiarFichaEncontrada(); });
+    fichaAnidacionInput.addEventListener('change', buscarFichaAnidacion);
+    fichaAnidacionInput.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); buscarFichaAnidacion(); }
     });
   }
 
@@ -371,7 +460,8 @@
     ancla: geoStatus,
     validador: { limpiar: clearFieldError }
   });
-  var evidencia = U.crearSelectorEvidencia('l_evidencia', function(){ clearFieldError('l_evidencia'); }, coordFoto.procesar);
+  /* Ficha física: hasta 2 imágenes (una por página de la ficha de papel). */
+  var evidencia = U.crearSelectorEvidencia('l_evidencia', function(){ clearFieldError('l_evidencia'); }, coordFoto.procesar, 2);
 
   /* ---------------- Validacion ---------------- */
 
@@ -482,6 +572,7 @@
     evidencia.limpiar();
     setGeoStatus(TEXTO_GEO_DEFECTO);
     aplicarDefaults();
+    if(progreso){ progreso.reiniciar(); }
   }
 
   var resetBtn = document.getElementById('resetLimpiezaBtn');
@@ -554,4 +645,35 @@
   cargarCatalogos();
   aplicarDefaults();
   cargarCategoriasConteo();
+
+  /* ---------------- Avance por secciones (issue #78) ---------------- */
+
+  var progreso = null;
+  var formProgress = window.TortuTAM && window.TortuTAM.formProgress;
+  if(formProgress){
+    var seccionesLimpieza = Array.prototype.slice.call(form.querySelectorAll(':scope > .form-section'));
+    progreso = formProgress.crear({
+      form: form,
+      nav: document.getElementById('limpiezaProgreso'),
+      secciones: seccionesLimpieza.map(function(el){
+        if(el.contains(conteoTableBody)){
+          /* Conteo: solo se capturan las categorías que vienen en la ficha
+             física, así que basta con un valor para darla por completa. */
+          return { el: el, obligatoria: false, completa: function(){
+            return Array.prototype.some.call(conteoTableBody.querySelectorAll('input'), function(i){ return i.value !== ''; });
+          } };
+        }
+        if(el.querySelector('input[name="l_hormigas"]')){
+          /* Condiciones: completa cuando las seis tienen Sí o No. */
+          return { el: el, obligatoria: false, completa: function(){
+            return condiciones.every(function(nombre){ return radioVal(nombre) !== ''; });
+          } };
+        }
+        if(el.contains(document.getElementById('l_evidencia'))){
+          return { el: el, obligatoria: true, completa: function(){ return evidencia.cantidad() > 0; } };
+        }
+        return { el: el, obligatoria: !!el.querySelector('[required]') };
+      })
+    });
+  }
 })();

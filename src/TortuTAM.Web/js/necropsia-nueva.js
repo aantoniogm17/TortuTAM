@@ -38,7 +38,7 @@
 
   var TEXTO_HINT = 'Solo aparecen los varamientos sin necropsia y con condición distinta de Vivo.';
 
-  var evidencia = U.crearSelectorEvidencia('n_evidencia', function(){ validador.limpiar('n_evidencia'); });
+  var evidencia = U.crearSelectorEvidencia('n_evidencia', function(){ validador.limpiar('n_evidencia'); }, null, 2);
 
   U.iniciarChipSets(form, C);
   U.iniciarSiNo(form);
@@ -230,6 +230,7 @@
     validador.limpiarTodo();
     document.getElementById('n_fecha').value = U.hoyIso();
     U.actualizarCondicionales(form);
+    if(progreso){ progreso.reiniciar(); }
   }
 
   var resetBtn = document.getElementById('resetNecropsiaBtn');
@@ -316,6 +317,44 @@
       banner.mostrar('No se pudo guardar la necropsia: ' + U.mensajeError(err), 'error');
     });
   });
+
+  /* ---------------- Avance por secciones (issue #78) ---------------- */
+
+  /* Una sección de órganos está completa cuando cada grupo de opciones
+     visible tiene al menos una selección y cada pregunta Sí/No visible
+     tiene respuesta; los comentarios no cuentan. */
+  function visibles(el, selector){
+    return Array.prototype.filter.call(el.querySelectorAll(selector), function(n){ return !n.closest('[hidden]'); });
+  }
+  function opcionesRespondidas(el){
+    var grupos = visibles(el, '[data-opciones]');
+    var preguntas = visibles(el, '[data-sino]');
+    if(!grupos.length && !preguntas.length){ return false; }
+    return grupos.every(function(g){ return !!g.querySelector('input:checked'); }) &&
+      preguntas.every(function(p){ return U.leerSiNo(form, p.dataset.sino) !== null; });
+  }
+
+  var progreso = null;
+  var formProgress = window.TortuTAM && window.TortuTAM.formProgress;
+  if(formProgress){
+    var seccionesNecropsia = Array.prototype.slice.call(form.querySelectorAll(':scope > .form-section'));
+    progreso = formProgress.crear({
+      form: form,
+      nav: document.getElementById('necropsiaProgreso'),
+      secciones: seccionesNecropsia.map(function(el){
+        if(el.querySelector('#n_varamiento')){
+          return { el: el, obligatoria: true, completa: function(){ return !!val('n_varamiento'); } };
+        }
+        if(el.querySelector('#n_evidencia')){
+          return { el: el, obligatoria: true, completa: function(){ return evidencia.cantidad() > 0; } };
+        }
+        if(el.querySelector('[data-opciones], [data-sino]')){
+          return { el: el, obligatoria: false, completa: function(){ return opcionesRespondidas(el); } };
+        }
+        return { el: el, obligatoria: !!el.querySelector('[required]') };
+      })
+    });
+  }
 
   resetForm();
   cargarVaramientos();

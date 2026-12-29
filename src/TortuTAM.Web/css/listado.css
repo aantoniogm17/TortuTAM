@@ -66,7 +66,7 @@ tbody tr:hover{background:var(--sand);}
   min-height:var(--touch-target-min);
   background:none;
   border:none;
-  border-radius:2px;
+  border-radius:var(--radius-control);
   cursor:pointer;
   color:var(--ink-soft);
   padding:4px;
@@ -151,7 +151,7 @@ body.drawer-open{overflow:hidden;}
   flex-shrink:0;
   background:none;
   border:none;
-  border-radius:2px;
+  border-radius:var(--radius-control);
   color:var(--ink-soft);
   cursor:pointer;
 }

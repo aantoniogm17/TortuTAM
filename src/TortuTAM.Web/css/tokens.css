@@ -1,26 +1,42 @@
 /*
   Tokens de diseño de TortuTAM.
-  Paleta e identidad tomadas del boceto de referencia (docs/referencia/index.html),
-  no se modifican aquí; este archivo solo las expone como variables reutilizables
-  para todo el CSS del proyecto.
+  Paleta blanca + verde (issue #78), la misma de la pantalla de acceso. Se
+  conservan los nombres de variable del boceto original (ocean, sand, amber...)
+  para no renombrar todo el CSS; lo que cambia es su valor:
+    --ocean-*  verdes principales (menú, botones, títulos)
+    --sand*    tintes verdes claros (fondos suaves, hover, encabezados de tabla)
+    --paper    fondo general (blanco)
+    --amber*   acento verde (selección, foco)
 
   Breakpoints del sistema (usados como valores literales en @media, ya que las
   media queries no pueden leer custom properties): 480px / 760px / 980px.
 */
 :root{
-  --ocean-deep:#0C2A27;
-  --ocean-mid:#12463F;
-  --ocean-line:#1D5C51;
-  --sand:#F3ECD9;
-  --sand-dark:#E1D3AE;
-  --paper:#FBF8EF;
-  --amber:#C08A32;
-  --amber-deep:#9C6B22;
-  --coral:#AE4A30;
-  --ink:#182420;
-  --ink-soft:#4C5A54;
-  --line:#D8CDAE;
-  --radius-card:3px;
+  --ocean-deep:#1F5B3F;
+  --ocean-mid:#17462F;
+  --ocean-line:#2A7350;
+  --sand:#EEF4F0;
+  --sand-dark:#D9E2DC;
+  --paper:#FFFFFF;
+  --amber:#3E8E63;
+  --amber-deep:#1F5B3F;
+  --coral:#B3412E;
+  --ink:#14201A;
+  --ink-soft:#5B6B62;
+  --line:#D9E2DC;
+  --radius-card:10px;
+  --radius-control:8px;
+  --input-bg:#F5F8F6;
+  --on-green:#FFFFFF;
+  --on-green-soft:#D4E6DB;
+  --accent-on-green:#9FD6B6;
+  /* Estados: aviso (ámbar) y éxito/error en tintes suaves. El acento de la
+     marca ya es verde, así que "pendiente/aviso" usa su propio color. */
+  --warning:#C98A1B;
+  --warning-deep:#7A4E0A;
+  --warning-bg:#FBF1DE;
+  --success-bg:#E8F1EC;
+  --danger-bg:#F8E7E3;
 
   --font-display:'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   --font-body:'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
