@@ -105,6 +105,48 @@
     mostrarAcceso();
   }
 
+  /* ---------------- Cerrar sesión ---------------- */
+
+  var sessionUser = document.getElementById('sessionUser');
+  var logoutBtn = document.getElementById('logoutBtn');
+
+  if(sessionUser){
+    try{ sessionUser.textContent = localStorage.getItem(NOMBRE_KEY) || ''; }catch(e){}
+  }
+
+  function borrarSesion(){
+    [TOKEN_KEY, NOMBRE_KEY, ROLES_KEY, PLAYA_KEY, ESTADO_KEY, 'tortutam_sesion_temporal'].forEach(function(k){
+      try{ localStorage.removeItem(k); }catch(e){}
+    });
+    try{ sessionStorage.removeItem('tortutam_sesion_activa'); }catch(e){}
+  }
+
+  /* El token es un JWT sin estado en el servidor: cerrar sesión es borrarlo
+     del dispositivo. Si hay registros sin sincronizar se avisa antes, porque
+     la cola offline los enviaría con la cuenta que inicie sesión después. */
+  if(logoutBtn){
+    logoutBtn.addEventListener('click', function(){
+      var cola = window.TortuTAM && window.TortuTAM.syncQueue;
+      var conteo = cola ? cola.contarPendientes() : Promise.resolve({ total: 0 });
+      logoutBtn.disabled = true;
+      conteo.then(function(c){
+        var total = (c && c.total) || 0;
+        var mensaje = total > 0
+          ? 'Hay ' + total + (total === 1 ? ' registro' : ' registros') + ' sin sincronizar en este dispositivo. ' +
+            'Si cierras sesión se enviarán con la próxima cuenta que inicie sesión aquí. ¿Cerrar sesión de todos modos?'
+          : '¿Cerrar sesión?';
+        if(!window.confirm(mensaje)){
+          logoutBtn.disabled = false;
+          return;
+        }
+        borrarSesion();
+        location.reload();
+      }).catch(function(){
+        logoutBtn.disabled = false;
+      });
+    });
+  }
+
   /* ---------------- Vistas login / registro ---------------- */
 
   var panelLogin = document.getElementById('authPanelLogin');

@@ -37,6 +37,7 @@
       partes.push('Todo sincronizado');
     }
     texto.textContent = partes.join(' · ');
+    indicador.title = texto.textContent;
   }
 
   function syncQueue(){
