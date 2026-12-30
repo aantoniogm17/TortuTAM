@@ -183,22 +183,31 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="5"/><rect x="13" y="10" width="8" height="11"/><rect x="3" y="13" width="8" height="8"/></svg>
         Panel
       </button>
-      <button type="button" class="nav-item" data-view="nueva">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        Anidación
-      </button>
-      <button type="button" class="nav-item" data-view="limpieza">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
-        Limpieza
-      </button>
-      <button type="button" class="nav-item" data-view="varamientos">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 19c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><ellipse cx="12" cy="11" rx="5" ry="3.6"/><path d="M17 10.5l2.5-1M7 10.5L4.5 9.5M9 14l-1.5 1.8M15 14l1.5 1.8"/></svg>
-        Varamientos
-      </button>
-      <button type="button" class="nav-item" data-view="necropsia">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>
-        Necropsia
-      </button>
+      <div class="nav-group" id="navGrupoRegistro">
+        <button type="button" class="nav-group-toggle" id="navNuevoRegistro" aria-expanded="false" aria-controls="navSubmenuRegistro">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="nav-group-label">Nuevo registro</span>
+          <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="nav-submenu" id="navSubmenuRegistro" role="group" aria-label="Nuevo registro" hidden>
+          <button type="button" class="nav-item nav-subitem" data-view="nueva">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3c-3.6 0-6.5 5-6.5 9.5a6.5 6.5 0 0013 0C18.5 8 15.6 3 12 3z"/></svg>
+            Anidación
+          </button>
+          <button type="button" class="nav-item nav-subitem" data-view="limpieza">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+            Limpieza
+          </button>
+          <button type="button" class="nav-item nav-subitem" data-view="varamientos">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 19c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><ellipse cx="12" cy="11" rx="5" ry="3.6"/><path d="M17 10.5l2.5-1M7 10.5L4.5 9.5M9 14l-1.5 1.8M15 14l1.5 1.8"/></svg>
+            Varamiento
+          </button>
+          <button type="button" class="nav-item nav-subitem" data-view="necropsia">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>
+            Necropsia
+          </button>
+        </div>
+      </div>
       <button type="button" class="nav-item" data-view="fichas">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
         Fichas

@@ -19,8 +19,9 @@
 -- - Amplía formulo de fichas y fichas_limpieza a 40 caracteres.
 -- - necropsias.fecha_necropsia pasa a ser obligatoria; las que no la
 --   tenían toman la fecha de su varamiento.
--- - Una ficha de anidación admite como máximo una limpieza (índice único
---   filtrado sobre fichas_limpieza.ficha_anidacion_id).
+-- - Índice sobre fichas_limpieza.ficha_anidacion_id para ubicar rápido las
+--   limpiezas de una anidación. No es único: aún no se decide si una
+--   anidación admite más de una limpieza; la app solo avisa.
 
 CREATE TABLE contadores_numero_ficha (
     tipo    CHAR(3) NOT NULL,
@@ -100,7 +101,7 @@ CREATE UNIQUE INDEX uq_varamientos_numero_ficha ON varamientos (numero_ficha);
 CREATE UNIQUE INDEX uq_necropsias_numero_ficha  ON necropsias (numero_ficha);
 CREATE INDEX idx_fichas_numero_original   ON fichas (numero_ficha_original);
 CREATE INDEX idx_limpieza_numero_original ON fichas_limpieza (numero_ficha_original);
-CREATE UNIQUE INDEX uq_fichas_limpieza_ficha_anidacion
+CREATE INDEX idx_limpieza_ficha_anidacion
     ON fichas_limpieza (ficha_anidacion_id)
     WHERE ficha_anidacion_id IS NOT NULL;
 
