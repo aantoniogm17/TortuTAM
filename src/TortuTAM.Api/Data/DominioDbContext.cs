@@ -96,6 +96,7 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             entity.Property(f => f.Id).HasColumnName("id");
             entity.Property(f => f.NumeroFicha).HasColumnName("numero_ficha").HasMaxLength(20).IsRequired();
             entity.HasIndex(f => f.NumeroFicha).IsUnique();
+            entity.Property(f => f.NumeroFichaOriginal).HasColumnName("numero_ficha_original").HasMaxLength(30);
             entity.Property(f => f.PlayaId).HasColumnName("playa_id");
             entity.Property(f => f.Estaca).HasColumnName("estaca").HasMaxLength(20);
             entity.Property(f => f.Zona).HasColumnName("zona").HasMaxLength(40);
@@ -114,7 +115,7 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             entity.Property(f => f.PosicionCodigo).HasColumnName("posicion_codigo");
             entity.Property(f => f.Latitud).HasColumnName("latitud").HasColumnType("decimal(9,6)");
             entity.Property(f => f.Longitud).HasColumnName("longitud").HasColumnType("decimal(9,6)");
-            entity.Property(f => f.Formulo).HasColumnName("formulo").HasMaxLength(10);
+            entity.Property(f => f.Formulo).HasColumnName("formulo").HasMaxLength(40);
             entity.Property(f => f.Observaciones).HasColumnName("observaciones");
             entity.Property(f => f.TumoresPresentes).HasColumnName("tumores_presentes");
             entity.Property(f => f.BioMuescaPuntaLargaCm).HasColumnName("bio_muesca_punta_larga_cm").HasColumnType("decimal(5,1)");
@@ -187,7 +188,9 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             entity.Property(f => f.Id).HasColumnName("id");
             entity.Property(f => f.NumeroFicha).HasColumnName("numero_ficha").HasMaxLength(20).IsRequired();
             entity.HasIndex(f => f.NumeroFicha).IsUnique();
+            entity.Property(f => f.NumeroFichaOriginal).HasColumnName("numero_ficha_original").HasMaxLength(30);
             entity.Property(f => f.FichaAnidacionId).HasColumnName("ficha_anidacion_id");
+            entity.HasIndex(f => f.FichaAnidacionId).IsUnique().HasFilter("[ficha_anidacion_id] IS NOT NULL");
             entity.Property(f => f.PlayaId).HasColumnName("playa_id");
             entity.Property(f => f.Corral).HasColumnName("corral").HasMaxLength(20);
             entity.Property(f => f.Nido).HasColumnName("nido").HasMaxLength(20);
@@ -195,7 +198,7 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             entity.Property(f => f.FechaLimpieza).HasColumnName("fecha_limpieza").HasColumnType("date").IsRequired();
             entity.Property(f => f.EspecieCodigo).HasColumnName("especie_codigo").HasMaxLength(5);
             entity.Property(f => f.UsoNidoCodigo).HasColumnName("uso_nido_codigo");
-            entity.Property(f => f.Formulo).HasColumnName("formulo").HasMaxLength(10);
+            entity.Property(f => f.Formulo).HasColumnName("formulo").HasMaxLength(40);
             entity.Property(f => f.Latitud).HasColumnName("latitud").HasColumnType("decimal(9,6)");
             entity.Property(f => f.Longitud).HasColumnName("longitud").HasColumnType("decimal(9,6)");
             entity.Property(f => f.Hormigas).HasColumnName("hormigas").HasMaxLength(1);
@@ -236,6 +239,9 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             entity.ToTable("varamientos", tb => tb.HasTrigger("trg_varamientos_actualizado_en"));
             entity.HasKey(v => v.Id);
             entity.Property(v => v.Id).HasColumnName("id");
+            entity.Property(v => v.NumeroFicha).HasColumnName("numero_ficha").HasMaxLength(20).IsRequired();
+            entity.HasIndex(v => v.NumeroFicha).IsUnique();
+            entity.Property(v => v.NumeroFichaOriginal).HasColumnName("numero_ficha_original").HasMaxLength(30);
             entity.Property(v => v.ObservadorNombre).HasColumnName("observador_nombre").HasMaxLength(120).IsRequired();
             entity.Property(v => v.PlayaId).HasColumnName("playa_id");
             entity.Property(v => v.Latitud).HasColumnName("latitud").HasColumnType("decimal(9,6)");
@@ -384,6 +390,9 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             entity.Property(n => n.Id).HasColumnName("id");
             entity.Property(n => n.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(100);
             entity.HasIndex(n => n.IdempotencyKey).IsUnique().HasFilter("[idempotency_key] IS NOT NULL");
+            entity.Property(n => n.NumeroFicha).HasColumnName("numero_ficha").HasMaxLength(20).IsRequired();
+            entity.HasIndex(n => n.NumeroFicha).IsUnique();
+            entity.Property(n => n.NumeroFichaOriginal).HasColumnName("numero_ficha_original").HasMaxLength(30);
             entity.Property(n => n.VaramientoId).HasColumnName("varamiento_id");
             entity.HasIndex(n => n.VaramientoId).IsUnique();
             entity.Property(n => n.FechaNecropsia).HasColumnName("fecha_necropsia").HasColumnType("date");

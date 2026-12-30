@@ -1,9 +1,10 @@
 namespace TortuTAM.Api.Contracts.Fichas;
 
-// Mismo cuerpo para POST y PUT: los campos editables de una ficha son
-// idénticos en creación y edición, solo cambia si numero_ficha ya existe.
+// Mismo cuerpo para POST y PUT. NumeroFicha se ignora: el servidor lo asigna
+// al crear y no cambia al editar (issue #106). Se conserva opcional para que
+// los clientes con la versión anterior en caché sigan sincronizando.
 public record FichaRequest(
-    string NumeroFicha,
+    string? NumeroFicha,
     int PlayaId,
     string? Estaca,
     string? Zona,

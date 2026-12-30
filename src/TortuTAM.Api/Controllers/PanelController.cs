@@ -89,6 +89,7 @@ public class PanelController(
             .Select(f => new FichaResumenResponse(
                 f.Id,
                 f.NumeroFicha,
+                f.NumeroFichaOriginal,
                 f.PlayaId,
                 f.Fecha,
                 f.EspecieCodigo,

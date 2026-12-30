@@ -115,7 +115,8 @@
   }
 
   function borrarSesion(){
-    [TOKEN_KEY, NOMBRE_KEY, ROLES_KEY, PLAYA_KEY, ESTADO_KEY, 'tortutam_sesion_temporal'].forEach(function(k){
+    [TOKEN_KEY, NOMBRE_KEY, ROLES_KEY, PLAYA_KEY, ESTADO_KEY, 'tortutam_sesion_temporal',
+      'tortutam_anidaciones_sin_limpieza'].forEach(function(k){
       try{ localStorage.removeItem(k); }catch(e){}
     });
     try{ sessionStorage.removeItem('tortutam_sesion_activa'); }catch(e){}

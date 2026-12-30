@@ -2,6 +2,7 @@ namespace TortuTAM.Api.Contracts.Varamientos;
 
 public record VaramientoDetalleResponse(
     int Id,
+    string NumeroFicha,
     string ObservadorNombre,
     int? PlayaId,
     decimal? Latitud,

@@ -108,6 +108,7 @@ fieldset.field legend{padding:0; margin-bottom:4px;}
 
 .hint{font-size:11.5px; color:var(--ink-soft); margin-top:4px;}
 .hint.is-ok{color:var(--ocean-mid);}
+.hint.is-error{color:var(--coral);}
 
 /* ---------- Ubicacion / GPS ---------- */
 .locate-row{display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;}

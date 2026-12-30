@@ -139,6 +139,9 @@
     if(!val('n_varamiento')){
       errores.push({ id: 'n_varamiento', mensaje: 'Selecciona el varamiento al que se anexa esta necropsia.' });
     }
+    if(!val('n_fecha')){
+      errores.push({ id: 'n_fecha', mensaje: 'Ingresa la fecha de necropsia.' });
+    }
     if(!evidencia.cantidad()){
       errores.push({ id: 'n_evidencia', mensaje: U.mensajeEvidenciaObligatoria });
     }
@@ -281,9 +284,9 @@
         submitBtn.disabled = false;
         var aviso = U.avisoEvidenciaFallida(resultado);
         if(aviso){
-          banner.mostrar('Necropsia del varamiento ' + descripcion + ' guardada.' + aviso, 'warning');
+          banner.mostrar('Necropsia ' + ((necropsia && necropsia.numeroFicha) || '') + ' del varamiento ' + descripcion + ' guardada.' + aviso, 'warning');
         }else{
-          banner.mostrar('Necropsia del varamiento ' + descripcion + ' guardada correctamente.', 'success');
+          banner.mostrar('Necropsia ' + ((necropsia && necropsia.numeroFicha) || '') + ' del varamiento ' + descripcion + ' guardada correctamente. Anota este número en la ficha de papel.', 'success');
         }
         resetForm();
         select.value = '';
@@ -343,7 +346,7 @@
       nav: document.getElementById('necropsiaProgreso'),
       secciones: seccionesNecropsia.map(function(el){
         if(el.querySelector('#n_varamiento')){
-          return { el: el, obligatoria: true, completa: function(){ return !!val('n_varamiento'); } };
+          return { el: el, obligatoria: true, completa: function(){ return !!(val('n_varamiento') && val('n_fecha')); } };
         }
         if(el.querySelector('#n_evidencia')){
           return { el: el, obligatoria: true, completa: function(){ return evidencia.cantidad() > 0; } };

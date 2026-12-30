@@ -184,7 +184,8 @@
     var html = '<p class="hint">Varamiento ' + esc(textoVaramiento(d)) + ' · ' + esc(nombrePlaya(d.playaId)) + ' · ' + esc(nombreEspecie(d.especieCodigo)) + '</p>';
 
     html += bloque('Datos de la necropsia',
-      kv('Fecha de necropsia', U.formatFecha(d.fechaNecropsia))
+      kv('No. de ficha', d.numeroFicha)
+      + kv('Fecha de necropsia', U.formatFecha(d.fechaNecropsia))
       + kv('Realizó', d.realizo)
       + kv('Grasa corporal', una('grasaCorporal', d.grasaCorporal)));
 

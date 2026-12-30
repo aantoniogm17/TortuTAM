@@ -366,7 +366,6 @@
   function validar(){
     var errores = [];
 
-    if(!val('f_numero')){ errores.push({ id: 'f_numero', mensaje: 'Ingresa el número de ficha.' }); }
     if(!val('f_fecha')){ errores.push({ id: 'f_fecha', mensaje: 'Ingresa la fecha.' }); }
     if(!val('f_playa')){ errores.push({ id: 'f_playa', mensaje: 'Selecciona la playa.' }); }
 
@@ -418,7 +417,6 @@
 
   function buildPayload(){
     var payload = {
-      numeroFicha: val('f_numero'),
       playaId: numOrNull(val('f_playa')),
       estaca: val('f_estaca') || null,
       zona: val('f_zona') || null,
@@ -660,21 +658,23 @@
     promesaGuardado.then(function(ficha){
       var idParaFotos = esEdicion ? idEnEdicion : (ficha && ficha.id);
       var evidenciasAEnviar = esEdicion ? [] : evidencia.obtener();
-      return U.subirEvidencias('fichas', 'ficha', idParaFotos, 'Ficha ' + payload.numeroFicha, evidenciasAEnviar).then(function(resultadoEvidencia){
+      // El número lo asigna el servidor (issue #106).
+      var numeroAsignado = (ficha && ficha.numeroFicha) || val('f_numero');
+      return U.subirEvidencias('fichas', 'ficha', idParaFotos, 'Ficha ' + numeroAsignado, evidenciasAEnviar).then(function(resultadoEvidencia){
         return subirFotosSiHay({ id: idParaFotos }).then(function(resultadoFotos){
           toggleSubmitting(false);
           var avisoEvidencia = U.avisoEvidenciaFallida(resultadoEvidencia);
           if(resultadoFotos.fallidas > 0){
-            setStatus((esEdicion ? 'Ficha actualizada' : 'Ficha ' + payload.numeroFicha + ' guardada') + ', pero ' + resultadoFotos.fallidas + ' foto(s) no se pudieron subir. Intenta agregarlas de nuevo más adelante.' + avisoEvidencia, 'warning');
+            setStatus((esEdicion ? 'Ficha actualizada' : 'Ficha ' + numeroAsignado + ' guardada') + ', pero ' + resultadoFotos.fallidas + ' foto(s) no se pudieron subir. Intenta agregarlas de nuevo más adelante.' + avisoEvidencia, 'warning');
           }else if(avisoEvidencia){
-            setStatus('Ficha ' + payload.numeroFicha + ' guardada.' + avisoEvidencia, 'warning');
+            setStatus('Ficha ' + numeroAsignado + ' guardada.' + avisoEvidencia, 'warning');
             if(!esEdicion){ resetForm(); }
           }else{
-            setStatus(esEdicion ? 'Ficha actualizada correctamente.' : 'Ficha ' + payload.numeroFicha + ' guardada correctamente.', 'success');
+            setStatus(esEdicion ? 'Ficha actualizada correctamente.' : 'Ficha ' + numeroAsignado + ' guardada correctamente. Anota este número en la ficha de papel.', 'success');
             if(!esEdicion){ resetForm(); }
           }
           if(esEdicion && callbackGuardado){
-            callbackGuardado({ id: idEnEdicion, numeroFicha: payload.numeroFicha });
+            callbackGuardado({ id: idEnEdicion, numeroFicha: numeroAsignado });
           }
         });
       });
@@ -684,7 +684,7 @@
       var syncQueue = window.TortuTAM && window.TortuTAM.syncQueue;
       if(!esEdicion && esFallaDeRed(err) && syncQueue){
         syncQueue.encolar('ficha', payload, fotos, evidencia.obtener()).then(function(){
-          setStatus('Sin conexión: la ficha ' + payload.numeroFicha + ' se guardó en este dispositivo y se sincronizará automáticamente cuando haya señal.', 'warning');
+          setStatus('Sin conexión: la ficha se guardó en este dispositivo y se sincronizará automáticamente cuando haya señal. El número de ficha se asigna al sincronizar; consúltalo después en Fichas.', 'warning');
           resetForm();
         }).catch(function(){
           setStatus('No se pudo guardar la ficha ni dejarla lista para sincronizar después:' + mensajeErrorGuardado(err), 'error');

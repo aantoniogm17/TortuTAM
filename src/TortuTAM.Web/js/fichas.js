@@ -399,6 +399,7 @@
 
     html += '<div class="detail-block"><h4>Datos generales</h4><div class="kv-grid">'
       + kv('No. de ficha', detalle.numeroFicha)
+      + kv('No. anterior (papel)', detalle.numeroFichaOriginal)
       + kv('Estaca', detalle.estaca)
       + kv('Zona', detalle.zona)
       + kv('Especie', nombreEspecie(detalle.especieCodigo))

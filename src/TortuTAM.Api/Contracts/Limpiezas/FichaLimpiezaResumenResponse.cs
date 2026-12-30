@@ -3,6 +3,8 @@ namespace TortuTAM.Api.Contracts.Limpiezas;
 public record FichaLimpiezaResumenResponse(
     int Id,
     string NumeroFicha,
+    string? NumeroFichaOriginal,
+    string? NumeroFichaAnidacion,
     int? PlayaId,
     string? Corral,
     string? Nido,

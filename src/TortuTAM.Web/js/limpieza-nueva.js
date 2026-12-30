@@ -299,11 +299,13 @@
 
   /* ---------------- Vinculo con la ficha de anidacion ---------------- */
 
-  /* "Ficha de anidación" (issue #78): al escribir el número se busca la
-     ficha y se llenan playa, corral, nido, especie, uso de nido y
-     ubicación. Los campos llenados quedan bloqueados mientras la ficha
-     esté vinculada; si no se encuentra (o no hay señal) se capturan a
-     mano. El "No. de ficha" de la limpieza es otro número (ver #106). */
+  /* "Ficha de anidación" (issues #78 y #106): obligatoria. Al escribir el
+     número (nuevo o el original de la ficha de papel, con o sin guion) se
+     busca la ficha y se llenan playa, corral, nido, especie, uso de nido y
+     ubicación; esos campos quedan bloqueados mientras esté vinculada.
+     Para trabajar sin señal, el dispositivo guarda las anidaciones de su
+     playa que aún no tienen limpieza y busca primero ahí. El "No. de
+     ficha" de la limpieza lo asigna el servidor. */
   var fichaAnidacionInput = document.getElementById('l_ficha_anidacion');
   var fichaAnidacionHint = document.getElementById('l_fichaAnidacionHint');
   var fichaIdInput = document.getElementById('l_ficha_id');
@@ -372,30 +374,107 @@
       (conUbicacion ? '' : ' No tiene ubicación registrada: captúrala abajo.'), 'ok');
   }
 
+  var CLAVE_CACHE_ANIDACIONES = 'tortutam_anidaciones_sin_limpieza';
+
+  function normalizarNumero(texto){
+    return String(texto || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+
+  /* Coincide con el número nuevo (con o sin prefijo "ANI") o con el
+     número original de la ficha de papel. */
+  function coincideNumero(ficha, buscado){
+    var nuevo = normalizarNumero(ficha.numeroFicha);
+    return nuevo === buscado || nuevo === 'ANI' + buscado ||
+      (!!ficha.numeroFichaOriginal && normalizarNumero(ficha.numeroFichaOriginal) === buscado);
+  }
+
+  function leerCacheAnidaciones(){
+    try{
+      var datos = JSON.parse(localStorage.getItem(CLAVE_CACHE_ANIDACIONES) || 'null');
+      return datos && Array.isArray(datos.elementos) ? datos : null;
+    }catch(e){ return null; }
+  }
+
+  function guardarCacheAnidaciones(elementos){
+    try{
+      localStorage.setItem(CLAVE_CACHE_ANIDACIONES, JSON.stringify({ actualizado: new Date().toISOString(), elementos: elementos }));
+    }catch(e){ /* sin espacio: la búsqueda en línea sigue funcionando */ }
+  }
+
+  function quitarDeCacheAnidaciones(fichaId){
+    var cache = leerCacheAnidaciones();
+    if(!cache || !fichaId) return;
+    guardarCacheAnidaciones(cache.elementos.filter(function(f){ return f.id !== fichaId; }));
+  }
+
+  function actualizarCacheAnidaciones(){
+    if(!api || !api.listarAnidacionesSinLimpieza || !navigator.onLine) return;
+    var token = null;
+    try{ token = localStorage.getItem('tortutam_token'); }catch(e){}
+    if(!token) return;
+    api.listarAnidacionesSinLimpieza().then(function(elementos){
+      if(Array.isArray(elementos)){ guardarCacheAnidaciones(elementos); }
+    }).catch(function(){ /* se reintenta al volver la señal */ });
+  }
+
   function buscarFichaAnidacion(){
     var numero = fichaAnidacionInput.value.trim();
+    var buscado = normalizarNumero(numero);
     limpiarFichaEncontrada();
-    if(!numero || !api) return;
+    if(!buscado) return;
     var turno = ++busquedaFicha;
+
+    var cache = leerCacheAnidaciones();
+    var enCache = cache ? cache.elementos.filter(function(f){ return coincideNumero(f, buscado); }) : [];
+    if(enCache.length === 1){
+      aplicarFichaAnidacion(enCache[0]);
+      return;
+    }
+
+    if(!api || !navigator.onLine){
+      setFichaHint('No está entre las fichas de anidación guardadas en este dispositivo. Revisa el número o conéctate para buscarla.', 'error');
+      return;
+    }
+
     setFichaHint('Buscando ficha…');
-    api.listarFichas({ numeroFicha: numero, page: 1, pageSize: 5 }).then(function(resp){
+    api.listarFichas({ numeroFicha: numero, page: 1, pageSize: 10 }).then(function(resp){
       if(turno !== busquedaFicha) return null;
       var elementos = (resp && resp.elementos) || [];
-      var exacto = elementos.filter(function(f){ return f.numeroFicha === numero; });
+      var exacto = elementos.filter(function(f){ return coincideNumero(f, buscado); });
       if(exacto.length !== 1){
-        setFichaHint('No se encontró una ficha de anidación con ese número; captura los datos del nido a mano.');
+        setFichaHint(exacto.length > 1
+          ? 'Hay varias fichas con ese número original; escribe el número nuevo (ANI-…).'
+          : 'No se encontró una ficha de anidación con ese número.', 'error');
         return null;
       }
-      return api.obtenerFicha(exacto[0].id);
+      var encontrada = exacto[0];
+      // Una limpieza por anidación: si ya tiene una, se avisa aquí y no al guardar.
+      return api.listarLimpiezas({ numeroFicha: encontrada.numeroFicha, page: 1, pageSize: 10 }).then(function(lims){
+        if(turno !== busquedaFicha) return null;
+        var yaTiene = ((lims && lims.elementos) || []).filter(function(l){
+          return l.numeroFichaAnidacion === encontrada.numeroFicha;
+        });
+        if(yaTiene.length){
+          setFichaHint('La ficha ' + encontrada.numeroFicha + ' ya tiene la limpieza ' + yaTiene[0].numeroFicha + '; no se puede registrar otra.', 'error');
+          return null;
+        }
+        return api.obtenerFicha(encontrada.id);
+      });
     }).then(function(detalle){
-      if(detalle && turno === busquedaFicha && fichaAnidacionInput.value.trim() === numero){
+      if(detalle && turno === busquedaFicha && normalizarNumero(fichaAnidacionInput.value) === buscado){
         aplicarFichaAnidacion(detalle);
       }
     }).catch(function(){
       if(turno !== busquedaFicha) return;
-      setFichaHint('Sin conexión para buscar la ficha; captura los datos del nido a mano.');
+      setFichaHint('Sin conexión para buscar la ficha y no está guardada en este dispositivo.', 'error');
     });
   }
+
+  actualizarCacheAnidaciones();
+  window.addEventListener('online', actualizarCacheAnidaciones);
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible'){ actualizarCacheAnidaciones(); }
+  });
 
   if(fichaAnidacionInput){
     fichaAnidacionInput.addEventListener('input', function(){ busquedaFicha++; limpiarFichaEncontrada(); });
@@ -495,7 +574,11 @@
 
   function validar(){
     var errores = [];
-    if(!val('l_numero')){ errores.push({ id: 'l_numero', mensaje: 'Ingresa el número de ficha.' }); }
+    if(!val('l_ficha_id')){
+      errores.push({ id: 'l_ficha_anidacion', mensaje: val('l_ficha_anidacion')
+        ? 'No se encontró esa ficha de anidación; revisa el número.'
+        : 'Indica la ficha de anidación del nido.' });
+    }
     if(!val('l_fecha_limpieza')){ errores.push({ id: 'l_fecha_limpieza', mensaje: 'Ingresa la fecha de limpieza.' }); }
     if(!val('l_lat')){ errores.push({ id: 'l_lat', mensaje: 'La latitud es obligatoria.' }); }
     if(!val('l_lng')){ errores.push({ id: 'l_lng', mensaje: 'La longitud es obligatoria.' }); }
@@ -507,7 +590,6 @@
 
   function buildPayload(){
     return {
-      numeroFicha: val('l_numero'),
       fichaAnidacionId: numOrNull(val('l_ficha_id')),
       playaId: numOrNull(val('l_playa')),
       corral: val('l_corral') || null,
@@ -609,15 +691,19 @@
 
     var archivosEvidencia = evidencia.obtener();
 
+    var etiquetaAnidacion = val('l_ficha_anidacion');
+
     api.crearLimpieza(payload).then(function(limpieza){
-      var descripcion = 'Limpieza ' + payload.numeroFicha;
+      var numeroAsignado = (limpieza && limpieza.numeroFicha) || '';
+      var descripcion = 'Limpieza ' + numeroAsignado;
+      quitarDeCacheAnidaciones(payload.fichaAnidacionId);
       return U.subirEvidencias('limpiezas', 'limpieza', limpieza && limpieza.id, descripcion, archivosEvidencia).then(function(resultado){
         toggleSubmitting(false);
         var aviso = U.avisoEvidenciaFallida(resultado);
         if(aviso){
-          setStatus('Limpieza de la ficha ' + payload.numeroFicha + ' guardada.' + aviso, 'warning');
+          setStatus('Limpieza ' + numeroAsignado + ' guardada.' + aviso, 'warning');
         }else{
-          setStatus('Limpieza de la ficha ' + payload.numeroFicha + ' guardada correctamente.', 'success');
+          setStatus('Limpieza ' + numeroAsignado + ' guardada correctamente. Anota este número en la ficha de papel.', 'success');
         }
         resetForm();
         if(window.TortuTAM && window.TortuTAM.limpiezas && window.TortuTAM.limpiezas.refrescar){
@@ -630,7 +716,8 @@
       var syncQueue = window.TortuTAM && window.TortuTAM.syncQueue;
       if(esFallaDeRed(err) && syncQueue){
         syncQueue.encolar('limpieza', payload, [], archivosEvidencia).then(function(){
-          setStatus('Sin conexión: la limpieza de la ficha ' + payload.numeroFicha + ' se guardó en este dispositivo y se sincronizará automáticamente cuando haya señal.', 'warning');
+          quitarDeCacheAnidaciones(payload.fichaAnidacionId);
+          setStatus('Sin conexión: la limpieza de la ficha de anidación ' + etiquetaAnidacion + ' se guardó en este dispositivo y se sincronizará automáticamente cuando haya señal. Su número se asigna al sincronizar.', 'warning');
           resetForm();
         }).catch(function(){
           setStatus('No se pudo guardar la limpieza ni dejarla lista para sincronizar después:' + mensajeErrorGuardado(err), 'error');

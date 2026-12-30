@@ -54,12 +54,9 @@ public class FichasController(
             return BadRequest(new { errores });
         }
 
-        if (await dominioDb.Fichas.AnyAsync(f => f.NumeroFicha == request.NumeroFicha, cancellationToken))
-        {
-            return Conflict(new { mensaje = $"Ya existe una ficha con numero_ficha '{request.NumeroFicha}'." });
-        }
-
-        var ficha = new Ficha { NumeroFicha = request.NumeroFicha };
+        // El número de ficha lo asigna el servidor (issue #106); el que envíe
+        // el cliente se ignora.
+        var ficha = new Ficha { NumeroFicha = string.Empty };
         AplicarCambios(ficha, request);
         AgregarMarcas(ficha, request.Marcas);
         ficha.IdempotencyKey = string.IsNullOrWhiteSpace(claveIdempotencia) ? null : claveIdempotencia;
@@ -68,7 +65,8 @@ public class FichasController(
 
         try
         {
-            await dominioDb.SaveChangesAsync(cancellationToken);
+            await NumeroFicha.GuardarConNumeroAsync(
+                dominioDb, NumeroFicha.Anidacion, ficha.Fecha, numero => ficha.NumeroFicha = numero, cancellationToken);
         }
         catch (DbUpdateException ex) when (EsViolacionUnica(ex, "uq_fichas_idempotency_key"))
         {
@@ -82,7 +80,7 @@ public class FichasController(
         }
         catch (DbUpdateException ex) when (EsViolacionUnica(ex, indice: null))
         {
-            return Conflict(new { mensaje = $"Ya existe una ficha con numero_ficha '{request.NumeroFicha}'." });
+            return Conflict(new { mensaje = "Ya existe un registro con los mismos datos únicos." });
         }
 
         var detalle = await CargarDetalleAsync(f => f.Id == ficha.Id, cancellationToken);
@@ -115,7 +113,10 @@ public class FichasController(
 
         if (!string.IsNullOrWhiteSpace(numeroFicha))
         {
-            query = query.Where(f => f.NumeroFicha.Contains(numeroFicha));
+            // Acepta el número con o sin guion y también el número original.
+            var buscado = NumeroFicha.Normalizar(numeroFicha);
+            query = query.Where(f => f.NumeroFicha.Replace("-", "").Contains(buscado)
+                || (f.NumeroFichaOriginal != null && f.NumeroFichaOriginal.Replace("-", "").Contains(buscado)));
         }
 
         if (playaId is not null)
@@ -158,6 +159,7 @@ public class FichasController(
             .Select(f => new FichaResumenResponse(
                 f.Id,
                 f.NumeroFicha,
+                f.NumeroFichaOriginal,
                 f.PlayaId,
                 f.Fecha,
                 f.EspecieCodigo,
@@ -168,6 +170,34 @@ public class FichasController(
             .ToListAsync(cancellationToken);
 
         return Ok(new PaginaResponse<FichaResumenResponse>(total, page, pageSize, elementos));
+    }
+
+    /// <summary>
+    /// Fichas de anidación sin limpieza registrada, de la playa del usuario
+    /// (todas si su rol no está restringido a una playa). El celular las
+    /// guarda para buscar la ficha de anidación en Limpieza sin conexión.
+    /// </summary>
+    [HttpGet("sin-limpieza")]
+    public async Task<ActionResult<List<AnidacionSinLimpiezaResponse>>> SinLimpieza(CancellationToken cancellationToken)
+    {
+        var usuario = (await contextoUsuario.ObtenerAsync(cancellationToken))!;
+        var query = dominioDb.Fichas.AsNoTracking()
+            .Where(f => !dominioDb.FichasLimpieza.Any(l => l.FichaAnidacionId == f.Id));
+
+        if (usuario.PlayaRestringida is { } playaUsuario)
+        {
+            query = query.Where(f => f.PlayaId == playaUsuario);
+        }
+
+        var elementos = await query
+            .OrderByDescending(f => f.Fecha)
+            .ThenByDescending(f => f.Id)
+            .Select(f => new AnidacionSinLimpiezaResponse(
+                f.Id, f.NumeroFicha, f.NumeroFichaOriginal, f.PlayaId, f.Fecha, f.Corral, f.NumeroNido,
+                f.EspecieCodigo, f.UsoNidoCodigo, f.Latitud, f.Longitud))
+            .ToListAsync(cancellationToken);
+
+        return Ok(elementos);
     }
 
     [HttpGet("{id:int}")]
@@ -204,13 +234,6 @@ public class FichasController(
             return BadRequest(new { errores });
         }
 
-        var numeroDuplicado = await dominioDb.Fichas
-            .AnyAsync(f => f.Id != id && f.NumeroFicha == request.NumeroFicha, cancellationToken);
-        if (numeroDuplicado)
-        {
-            return Conflict(new { mensaje = $"Ya existe otra ficha con numero_ficha '{request.NumeroFicha}'." });
-        }
-
         AplicarCambios(ficha, request);
         SincronizarMarcas(ficha, request.Marcas);
 
@@ -220,7 +243,7 @@ public class FichasController(
         }
         catch (DbUpdateException ex) when (EsViolacionUnica(ex, indice: null))
         {
-            return Conflict(new { mensaje = $"Ya existe otra ficha con numero_ficha '{request.NumeroFicha}'." });
+            return Conflict(new { mensaje = "Ya existe otro registro con los mismos datos únicos." });
         }
 
         var detalle = await CargarDetalleAsync(f => f.Id == id, cancellationToken);
@@ -336,11 +359,6 @@ public class FichasController(
     {
         var errores = new List<string>();
 
-        if (string.IsNullOrWhiteSpace(request.NumeroFicha))
-        {
-            errores.Add("numero_ficha es obligatorio.");
-        }
-
         if (!await dominioDb.Playas.AnyAsync(p => p.Id == request.PlayaId, cancellationToken))
         {
             errores.Add($"playa_id {request.PlayaId} no existe en el catálogo de playas.");
@@ -420,7 +438,8 @@ public class FichasController(
 
     private static void AplicarCambios(Ficha ficha, FichaRequest request)
     {
-        ficha.NumeroFicha = request.NumeroFicha;
+        // numero_ficha no se toca: lo asigna el servidor al crear y no cambia
+        // aunque se edite la ficha (ni siquiera si cambia la fecha).
         ficha.PlayaId = request.PlayaId;
         ficha.Estaca = request.Estaca;
         ficha.Zona = request.Zona;
@@ -513,6 +532,7 @@ public class FichasController(
     private static FichaDetalleResponse MapearDetalle(Ficha ficha) => new(
         ficha.Id,
         ficha.NumeroFicha,
+        ficha.NumeroFichaOriginal,
         ficha.PlayaId,
         ficha.Estaca,
         ficha.Zona,

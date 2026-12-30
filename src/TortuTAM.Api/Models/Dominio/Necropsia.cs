@@ -6,6 +6,11 @@ public class Necropsia
 {
     public int Id { get; set; }
 
+    /// <summary>NEC-AAAAMMDDNNNN, asignado por el servidor al crear (issue #106).</summary>
+    public string NumeroFicha { get; set; } = string.Empty;
+
+    public string? NumeroFichaOriginal { get; set; }
+
     public int VaramientoId { get; set; }
 
     public DateOnly? FechaNecropsia { get; set; }
