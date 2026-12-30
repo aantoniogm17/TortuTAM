@@ -107,6 +107,7 @@ public class NecropsiasController(
         var necropsia = new Necropsia { VaramientoId = varamiento.Id };
         AplicarCambios(necropsia, request);
         necropsia.IdempotencyKey = string.IsNullOrWhiteSpace(claveIdempotencia) ? null : claveIdempotencia;
+        necropsia.CreadoPor = usuario.Id;
         dominioDb.Necropsias.Add(necropsia);
 
         varamiento.NecropsiaCompletada = true;

@@ -103,6 +103,9 @@ public class Varamiento
 
     public string? IdempotencyKey { get; set; }
 
+    // Cuenta que creó el registro (issue #114); no cambia al editar.
+    public Guid? CreadoPor { get; set; }
+
     public DateTime CreadoEn { get; set; }
 
     public DateTime ActualizadoEn { get; set; }

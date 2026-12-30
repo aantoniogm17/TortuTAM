@@ -60,6 +60,7 @@ public class FichasController(
         AplicarCambios(ficha, request);
         AgregarMarcas(ficha, request.Marcas);
         ficha.IdempotencyKey = string.IsNullOrWhiteSpace(claveIdempotencia) ? null : claveIdempotencia;
+        ficha.CreadoPor = usuario.Id;
 
         dominioDb.Fichas.Add(ficha);
 

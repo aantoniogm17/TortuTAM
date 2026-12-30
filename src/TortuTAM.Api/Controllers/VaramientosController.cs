@@ -99,6 +99,7 @@ public class VaramientosController(
         }
 
         varamiento.IdempotencyKey = string.IsNullOrWhiteSpace(claveIdempotencia) ? null : claveIdempotencia;
+        varamiento.CreadoPor = usuario.Id;
 
         dominioDb.Varamientos.Add(varamiento);
 
