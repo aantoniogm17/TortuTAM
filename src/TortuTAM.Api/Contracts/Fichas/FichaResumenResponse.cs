@@ -3,6 +3,7 @@ namespace TortuTAM.Api.Contracts.Fichas;
 public record FichaResumenResponse(
     int Id,
     string NumeroFicha,
+    string? NumeroFichaOriginal,
     int PlayaId,
     DateOnly Fecha,
     string? EspecieCodigo,

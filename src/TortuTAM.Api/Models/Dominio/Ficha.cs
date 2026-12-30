@@ -6,6 +6,9 @@ public class Ficha
 
     public required string NumeroFicha { get; set; }
 
+    /// <summary>Número con el que se capturó la ficha antes de que el servidor asignara el número (issue #106).</summary>
+    public string? NumeroFichaOriginal { get; set; }
+
     public int PlayaId { get; set; }
 
     public string? Estaca { get; set; }

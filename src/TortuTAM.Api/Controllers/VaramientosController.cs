@@ -104,7 +104,9 @@ public class VaramientosController(
 
         try
         {
-            await dominioDb.SaveChangesAsync(cancellationToken);
+            // Número de ficha asignado por el servidor con la fecha de varamiento (issue #106).
+            await NumeroFicha.GuardarConNumeroAsync(
+                dominioDb, NumeroFicha.Varamiento, varamiento.FechaVaramiento, numero => varamiento.NumeroFicha = numero, cancellationToken);
         }
         catch (DbUpdateException ex) when (EsViolacionUnica(ex, "uq_varamientos_idempotency_key"))
         {
@@ -186,6 +188,7 @@ public class VaramientosController(
             .Take(pageSize)
             .Select(v => new VaramientoResumenResponse(
                 v.Id,
+                v.NumeroFicha,
                 v.FechaVaramiento,
                 v.NumeroTortugaDia,
                 v.PlayaId,
@@ -656,6 +659,7 @@ public class VaramientosController(
     private static VaramientoDetalleResponse MapearDetalle(
         Varamiento varamiento, int? necropsiaId, IReadOnlyList<VaramientoFotoResponse> fotos) => new(
         varamiento.Id,
+        varamiento.NumeroFicha,
         varamiento.ObservadorNombre,
         varamiento.PlayaId,
         varamiento.Latitud,

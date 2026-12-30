@@ -235,7 +235,8 @@
     var html = '<p class="hint">' + esc(U.formatFecha(d.fechaVaramiento)) + ' · ' + esc(nombrePlaya(d.playaId)) + '</p>';
 
     html += bloque('Observador y fecha', grid(
-      kv('Observador', d.observadorNombre)
+      kv('No. de ficha', d.numeroFicha)
+      + kv('Observador', d.observadorNombre)
       + kv('Campamento', nombrePlaya(d.playaId))
       + kv('Fecha de varamiento', U.formatFecha(d.fechaVaramiento))
       + kv('Número de tortuga del día', U.formatNumeroDia(d.numeroTortugaDia))

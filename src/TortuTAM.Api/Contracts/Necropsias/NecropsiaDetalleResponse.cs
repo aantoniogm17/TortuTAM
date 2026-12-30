@@ -2,6 +2,7 @@ namespace TortuTAM.Api.Contracts.Necropsias;
 
 public record NecropsiaDetalleResponse(
     int Id,
+    string NumeroFicha,
     int VaramientoId,
     DateOnly FechaVaramiento,
     short NumeroTortugaDia,

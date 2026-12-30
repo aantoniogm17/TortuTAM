@@ -2,8 +2,10 @@ namespace TortuTAM.Api.Contracts.Limpiezas;
 
 // Mismo cuerpo para POST y (a futuro) PUT: los campos editables de una ficha
 // de limpieza son los mismos en creación y edición.
+// NumeroFicha se ignora: el servidor lo asigna con la fecha de limpieza
+// (issue #106). Se conserva opcional para clientes con la versión anterior.
 public record FichaLimpiezaRequest(
-    string NumeroFicha,
+    string? NumeroFicha,
     int? FichaAnidacionId,
     int? PlayaId,
     string? Corral,

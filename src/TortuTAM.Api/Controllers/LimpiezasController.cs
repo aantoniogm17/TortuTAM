@@ -28,6 +28,8 @@ public class LimpiezasController(
 
     private static readonly string[] SiNoValidos = ["S", "N"];
 
+    private const string MensajeAnidacionConLimpieza = "Esa ficha de anidación ya tiene una limpieza registrada.";
+
     [HttpPost]
     public async Task<ActionResult<FichaLimpiezaDetalleResponse>> Crear(FichaLimpiezaRequest request, CancellationToken cancellationToken)
     {
@@ -63,12 +65,14 @@ public class LimpiezasController(
             return BadRequest(new { errores });
         }
 
-        if (await dominioDb.FichasLimpieza.AnyAsync(f => f.NumeroFicha == request.NumeroFicha, cancellationToken))
+        if (await dominioDb.FichasLimpieza.AnyAsync(f => f.FichaAnidacionId == request.FichaAnidacionId, cancellationToken))
         {
-            return Conflict(new { mensaje = $"Ya existe una ficha de limpieza con numero_ficha '{request.NumeroFicha}'." });
+            return Conflict(new { mensaje = MensajeAnidacionConLimpieza });
         }
 
-        var ficha = new FichaLimpieza { NumeroFicha = request.NumeroFicha };
+        // El número de ficha lo asigna el servidor con la fecha de limpieza
+        // (issue #106); el que envíe el cliente se ignora.
+        var ficha = new FichaLimpieza { NumeroFicha = string.Empty };
         AplicarCambios(ficha, request);
         AgregarConteos(ficha, request.Conteos);
 
@@ -78,7 +82,8 @@ public class LimpiezasController(
 
         try
         {
-            await dominioDb.SaveChangesAsync(cancellationToken);
+            await NumeroFicha.GuardarConNumeroAsync(
+                dominioDb, NumeroFicha.Limpieza, ficha.FechaLimpieza, numero => ficha.NumeroFicha = numero, cancellationToken);
         }
         catch (DbUpdateException ex) when (EsViolacionUnica(ex, "uq_fichas_limpieza_idempotency_key"))
         {
@@ -90,9 +95,13 @@ public class LimpiezasController(
 
             throw;
         }
+        catch (DbUpdateException ex) when (EsViolacionUnica(ex, "uq_fichas_limpieza_ficha_anidacion"))
+        {
+            return Conflict(new { mensaje = MensajeAnidacionConLimpieza });
+        }
         catch (DbUpdateException ex) when (EsViolacionUnica(ex, null))
         {
-            return Conflict(new { mensaje = $"Ya existe una ficha de limpieza con numero_ficha '{request.NumeroFicha}'." });
+            return Conflict(new { mensaje = "Ya existe un registro con los mismos datos únicos." });
         }
 
         var detalle = await CargarDetalleAsync(f => f.Id == ficha.Id, cancellationToken);
@@ -125,7 +134,14 @@ public class LimpiezasController(
 
         if (!string.IsNullOrWhiteSpace(numeroFicha))
         {
-            query = query.Where(f => f.NumeroFicha.Contains(numeroFicha));
+            // Acepta el número con o sin guion, el número original y el
+            // número de la ficha de anidación ligada.
+            var buscado = NumeroFicha.Normalizar(numeroFicha);
+            query = query.Where(f => f.NumeroFicha.Replace("-", "").Contains(buscado)
+                || (f.NumeroFichaOriginal != null && f.NumeroFichaOriginal.Replace("-", "").Contains(buscado))
+                || dominioDb.Fichas.Any(a => a.Id == f.FichaAnidacionId
+                    && (a.NumeroFicha.Replace("-", "").Contains(buscado)
+                        || (a.NumeroFichaOriginal != null && a.NumeroFichaOriginal.Replace("-", "").Contains(buscado)))));
         }
 
         if (!string.IsNullOrWhiteSpace(corral))
@@ -164,10 +180,14 @@ public class LimpiezasController(
             from f in query
             join v in dominioDb.VwExitoEclosion on f.Id equals v.FichaLimpiezaId into vg
             from v in vg.DefaultIfEmpty()
+            join a in dominioDb.Fichas on f.FichaAnidacionId equals (int?)a.Id into ag
+            from a in ag.DefaultIfEmpty()
             orderby f.FechaLimpieza descending, f.Id descending
             select new FichaLimpiezaResumenResponse(
                 f.Id,
                 f.NumeroFicha,
+                f.NumeroFichaOriginal,
+                a != null ? a.NumeroFicha : null,
                 f.PlayaId,
                 f.Corral,
                 f.Nido,
@@ -208,13 +228,12 @@ public class LimpiezasController(
     {
         var errores = new List<string>();
 
-        if (string.IsNullOrWhiteSpace(request.NumeroFicha))
+        // Toda limpieza nueva se liga a su ficha de anidación (issue #106).
+        if (request.FichaAnidacionId is null)
         {
-            errores.Add("numero_ficha es obligatorio.");
+            errores.Add("ficha_anidacion_id es obligatorio: indica la ficha de anidación del nido.");
         }
-
-        if (request.FichaAnidacionId is not null
-            && !await dominioDb.Fichas.AnyAsync(f => f.Id == request.FichaAnidacionId, cancellationToken))
+        else if (!await dominioDb.Fichas.AnyAsync(f => f.Id == request.FichaAnidacionId, cancellationToken))
         {
             errores.Add($"ficha_anidacion_id {request.FichaAnidacionId} no existe en las fichas de anidación.");
         }
@@ -310,7 +329,6 @@ public class LimpiezasController(
 
     private static void AplicarCambios(FichaLimpieza ficha, FichaLimpiezaRequest request)
     {
-        ficha.NumeroFicha = request.NumeroFicha;
         ficha.FichaAnidacionId = request.FichaAnidacionId;
         ficha.PlayaId = request.PlayaId;
         ficha.Corral = request.Corral;
@@ -386,13 +404,22 @@ public class LimpiezasController(
             .AsNoTracking()
             .FirstOrDefaultAsync(v => v.FichaLimpiezaId == ficha.Id, cancellationToken);
 
-        return MapearDetalle(ficha, exito);
+        var numeroAnidacion = ficha.FichaAnidacionId is null
+            ? null
+            : await dominioDb.Fichas
+                .Where(a => a.Id == ficha.FichaAnidacionId)
+                .Select(a => a.NumeroFicha)
+                .FirstOrDefaultAsync(cancellationToken);
+
+        return MapearDetalle(ficha, exito, numeroAnidacion);
     }
 
-    private static FichaLimpiezaDetalleResponse MapearDetalle(FichaLimpieza ficha, VwExitoEclosion? exito) => new(
+    private static FichaLimpiezaDetalleResponse MapearDetalle(FichaLimpieza ficha, VwExitoEclosion? exito, string? numeroAnidacion) => new(
         ficha.Id,
         ficha.NumeroFicha,
+        ficha.NumeroFichaOriginal,
         ficha.FichaAnidacionId,
+        numeroAnidacion,
         ficha.PlayaId,
         ficha.Corral,
         ficha.Nido,

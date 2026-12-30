@@ -19,6 +19,9 @@ public static class DatabaseMigrator
                 Assembly.GetExecutingAssembly(),
                 script => script.StartsWith(ResourcePrefix, StringComparison.Ordinal)
                           && script.EndsWith(".sql", StringComparison.OrdinalIgnoreCase))
+            // La carga inicial del Excel (migración 0035) tarda decenas de
+            // segundos; el límite por omisión de 30 s no alcanza.
+            .WithExecutionTimeout(TimeSpan.FromMinutes(10))
             .LogTo(logger)
             .Build();
 

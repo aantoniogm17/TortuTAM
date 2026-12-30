@@ -6,6 +6,11 @@ public class Varamiento
 {
     public int Id { get; set; }
 
+    /// <summary>VAR-AAAAMMDDNNNN, asignado por el servidor al crear (issue #106).</summary>
+    public string NumeroFicha { get; set; } = string.Empty;
+
+    public string? NumeroFichaOriginal { get; set; }
+
     public required string ObservadorNombre { get; set; }
 
     public int? PlayaId { get; set; }

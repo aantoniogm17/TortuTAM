@@ -75,6 +75,7 @@
       localStorage.removeItem('tortutam_playa_id');
       localStorage.removeItem('tortutam_estado');
       localStorage.removeItem('tortutam_sesion_temporal');
+      localStorage.removeItem('tortutam_anidaciones_sin_limpieza');
     }catch(e){ /* sin localStorage no habia sesion que borrar */ }
   }
 
@@ -179,6 +180,13 @@
 
     obtenerFicha: function(id){
       return request('/fichas/' + id);
+    },
+
+    // Anidaciones sin limpieza de la playa del usuario (issue #106): se
+    // guardan en el dispositivo para buscar la ficha de anidación en
+    // Limpieza sin conexión.
+    listarAnidacionesSinLimpieza: function(){
+      return request('/fichas/sin-limpieza');
     },
 
     actualizarFicha: function(id, payload){

@@ -186,7 +186,11 @@
     if(tipo === 'necropsia'){
       return 'Necropsia del varamiento ' + (payload.varamientoId || '');
     }
-    return payload.numeroFicha || '';
+    // El número de ficha lo asigna el servidor al sincronizar (issue #106).
+    if(tipo === 'limpieza'){
+      return 'Limpieza del ' + (payload.fechaLimpieza || '') + (payload.nido ? ' · nido ' + payload.nido : '');
+    }
+    return 'Anidación del ' + (payload.fecha || '') + (payload.numeroNido ? ' · nido ' + payload.numeroNido : '');
   }
 
   function encolar(tipo, payload, fotos, evidencias){

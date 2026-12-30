@@ -325,9 +325,9 @@
           <h3>Datos generales</h3>
           <div class="field-grid">
             <div class="field">
-              <label for="f_numero">No. de ficha <span class="req">*</span></label>
-              <input type="text" id="f_numero" name="f_numero" required aria-describedby="err_f_numero">
-              <span class="field-error" id="err_f_numero" role="alert"></span>
+              <label for="f_numero">No. de ficha</label>
+              <input type="text" id="f_numero" name="f_numero" readonly placeholder="Se asigna al guardar" aria-describedby="f_numeroHint">
+              <span class="hint" id="f_numeroHint">Lo asigna el sistema con la fecha de la ficha.</span>
             </div>
             <div class="field">
               <label for="f_playa">Playa <span class="req">*</span></label>
@@ -637,7 +637,7 @@
       <div class="toolbar">
         <div class="field toolbar-field">
           <label for="q_numero">No. de ficha</label>
-          <input type="text" id="q_numero" name="q_numero" placeholder="15681">
+          <input type="text" id="q_numero" name="q_numero" placeholder="ANI-202504130001 o 7126">
         </div>
         <div class="field toolbar-field">
           <label for="q_pit">PIT</label>
@@ -732,14 +732,15 @@
             <h3>Datos generales</h3>
             <div class="field-grid">
               <div class="field">
-                <label for="l_ficha_anidacion">Ficha de anidación</label>
-                <input type="text" id="l_ficha_anidacion" name="l_ficha_anidacion" autocomplete="off" aria-describedby="l_fichaAnidacionHint">
-                <span class="hint" id="l_fichaAnidacionHint">Escribe el número y se llenan los datos del nido.</span>
+                <label for="l_ficha_anidacion">Ficha de anidación <span class="req">*</span></label>
+                <input type="text" id="l_ficha_anidacion" name="l_ficha_anidacion" autocomplete="off" required aria-describedby="err_l_ficha_anidacion l_fichaAnidacionHint">
+                <span class="field-error" id="err_l_ficha_anidacion"></span>
+                <span class="hint" id="l_fichaAnidacionHint">Escribe el número (con o sin guion) y se llenan los datos del nido.</span>
               </div>
               <div class="field">
-                <label for="l_numero">No. de ficha <span class="req">*</span></label>
-                <input type="text" id="l_numero" name="l_numero" required aria-describedby="err_l_numero">
-                <span class="field-error" id="err_l_numero"></span>
+                <label for="l_numero">No. de ficha</label>
+                <input type="text" id="l_numero" name="l_numero" readonly placeholder="Se asigna al guardar" aria-describedby="l_numeroHint">
+                <span class="hint" id="l_numeroHint">Lo asigna el sistema con la fecha de limpieza.</span>
               </div>
               <div class="field">
                 <label for="l_playa">Playa</label>
@@ -998,7 +999,12 @@
 
           <div class="form-section">
             <h3>Datos generales</h3>
-            <div class="field-grid cols-3">
+            <div class="field-grid cols-2">
+              <div class="field">
+                <label for="v_numero_ficha">No. de ficha</label>
+                <input type="text" id="v_numero_ficha" readonly placeholder="Se asigna al guardar" aria-describedby="v_numeroFichaHint">
+                <span class="hint" id="v_numeroFichaHint">Lo asigna el sistema con la fecha de varamiento.</span>
+              </div>
               <div class="field">
                 <label for="v_playa">Campamento</label>
                 <select id="v_playa" name="v_playa">
@@ -1315,10 +1321,16 @@
               <span class="field-error" id="err_n_varamiento"></span>
               <span class="hint" id="n_varamientoHint">Solo aparecen los varamientos sin necropsia y con condición distinta de Vivo.</span>
             </div>
-            <div class="field-grid cols-2">
+            <div class="field-grid cols-3">
               <div class="field">
-                <label for="n_fecha">Fecha de necropsia</label>
-                <input type="date" id="n_fecha" name="n_fecha">
+                <label for="n_numero_ficha">No. de ficha</label>
+                <input type="text" id="n_numero_ficha" readonly placeholder="Se asigna al guardar" aria-describedby="n_numeroFichaHint">
+                <span class="hint" id="n_numeroFichaHint">Lo asigna el sistema con la fecha de necropsia.</span>
+              </div>
+              <div class="field">
+                <label for="n_fecha">Fecha de necropsia <span class="req">*</span></label>
+                <input type="date" id="n_fecha" name="n_fecha" required aria-describedby="err_n_fecha">
+                <span class="field-error" id="err_n_fecha"></span>
               </div>
               <div class="field">
                 <label for="n_realizo">Realizó</label>

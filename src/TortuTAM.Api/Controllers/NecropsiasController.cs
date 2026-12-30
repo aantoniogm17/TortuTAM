@@ -113,7 +113,9 @@ public class NecropsiasController(
 
         try
         {
-            await dominioDb.SaveChangesAsync(cancellationToken);
+            // Número de ficha asignado por el servidor con la fecha de necropsia (issue #106).
+            await NumeroFicha.GuardarConNumeroAsync(
+                dominioDb, NumeroFicha.Necropsia, necropsia.FechaNecropsia!.Value, numero => necropsia.NumeroFicha = numero, cancellationToken);
         }
         catch (DbUpdateException ex) when (EsViolacionUnica(ex, "uq_necropsias_idempotency_key"))
         {
@@ -160,6 +162,7 @@ public class NecropsiasController(
             .Take(pageSize)
             .Select(n => new NecropsiaResumenResponse(
                 n.Id,
+                n.NumeroFicha,
                 n.VaramientoId,
                 n.Varamiento!.FechaVaramiento,
                 n.Varamiento.NumeroTortugaDia,
@@ -251,6 +254,11 @@ public class NecropsiasController(
     private static List<string> ValidarCampos(NecropsiaRequest request)
     {
         var errores = new List<string>();
+
+        if (request.FechaNecropsia is null)
+        {
+            errores.Add("fecha_necropsia es obligatoria.");
+        }
 
         CodigosSeleccion.ValidarLongitud(errores, "realizo", request.Realizo, 120);
 
@@ -361,6 +369,7 @@ public class NecropsiasController(
 
     private static NecropsiaDetalleResponse MapearDetalle(Necropsia necropsia, Varamiento varamiento) => new(
         necropsia.Id,
+        necropsia.NumeroFicha,
         necropsia.VaramientoId,
         varamiento.FechaVaramiento,
         varamiento.NumeroTortugaDia,

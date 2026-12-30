@@ -378,7 +378,8 @@
 
   /* ---------------- Envio ---------------- */
 
-  function describir(payload){
+  function describir(payload, numeroFicha){
+    if(numeroFicha){ return 'El varamiento ' + numeroFicha; }
     return 'El varamiento del ' + U.formatFecha(payload.fechaVaramiento) + ' (tortuga ' + U.formatNumeroDia(payload.numeroTortugaDia) + ')';
   }
 
@@ -429,11 +430,11 @@
           var aviso = payload.condicionCodigo !== 'vivo' ? ' Si se realizó necropsia, regístrala en el menú Necropsia.' : '';
           var avisoEvidencia = U.avisoEvidenciaFallida(resultadoEvidencia);
           if(fallidas > 0){
-            banner.mostrar(describir(payload) + ' se guardó, pero ' + fallidas + ' foto(s) no se pudieron subir.' + avisoEvidencia + aviso, 'warning');
+            banner.mostrar(describir(payload, varamiento && varamiento.numeroFicha) + ' se guardó, pero ' + fallidas + ' foto(s) no se pudieron subir.' + avisoEvidencia + aviso, 'warning');
           }else if(avisoEvidencia){
-            banner.mostrar(describir(payload) + ' se guardó.' + avisoEvidencia + aviso, 'warning');
+            banner.mostrar(describir(payload, varamiento && varamiento.numeroFicha) + ' se guardó.' + avisoEvidencia + aviso, 'warning');
           }else{
-            banner.mostrar(describir(payload) + ' se guardó correctamente.' + aviso, 'success');
+            banner.mostrar(describir(payload, varamiento && varamiento.numeroFicha) + ' se guardó correctamente. Anota este número en la ficha de papel.' + aviso, 'success');
           }
           resetForm(true);
           notificarGuardado();
