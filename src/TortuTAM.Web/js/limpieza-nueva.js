@@ -355,7 +355,7 @@
     return true;
   }
 
-  function aplicarFichaAnidacion(detalle){
+  function aplicarFichaAnidacion(detalle, limpiezasPrevias){
     if(fichaIdInput){ fichaIdInput.value = detalle.id; }
     asignar('l_playa', detalle.playaId);
     asignar('l_corral', detalle.corral);
@@ -370,8 +370,12 @@
       clearFieldError('l_lng');
       setGeoStatus('Ubicación tomada de la ficha de anidación.', 'ok');
     }
+    var aviso = limpiezasPrevias && limpiezasPrevias.length
+      ? ' Atención: esta anidación ya tiene ' + (limpiezasPrevias.length === 1 ? 'la limpieza ' : 'las limpiezas ') +
+        limpiezasPrevias.map(function(l){ return l.numeroFicha; }).join(', ') + '; revisa que no sea un registro repetido.'
+      : '';
     setFichaHint('Ficha ' + detalle.numeroFicha + ' vinculada; los datos del nido se tomaron de ella.' +
-      (conUbicacion ? '' : ' No tiene ubicación registrada: captúrala abajo.'), 'ok');
+      (conUbicacion ? '' : ' No tiene ubicación registrada: captúrala abajo.') + aviso, aviso ? 'aviso' : 'ok');
   }
 
   var CLAVE_CACHE_ANIDACIONES = 'tortutam_anidaciones_sin_limpieza';
@@ -432,7 +436,7 @@
     }
 
     if(!api || !navigator.onLine){
-      setFichaHint('No está entre las fichas de anidación guardadas en este dispositivo. Revisa el número o conéctate para buscarla.', 'error');
+      setFichaHint('No está entre las fichas de anidación guardadas en este dispositivo (solo se guardan las que aún no tienen limpieza). Revisa el número o conéctate para buscarla.', 'error');
       return;
     }
 
@@ -448,21 +452,19 @@
         return null;
       }
       var encontrada = exacto[0];
-      // Una limpieza por anidación: si ya tiene una, se avisa aquí y no al guardar.
-      return api.listarLimpiezas({ numeroFicha: encontrada.numeroFicha, page: 1, pageSize: 10 }).then(function(lims){
-        if(turno !== busquedaFicha) return null;
-        var yaTiene = ((lims && lims.elementos) || []).filter(function(l){
-          return l.numeroFichaAnidacion === encontrada.numeroFicha;
-        });
-        if(yaTiene.length){
-          setFichaHint('La ficha ' + encontrada.numeroFicha + ' ya tiene la limpieza ' + yaTiene[0].numeroFicha + '; no se puede registrar otra.', 'error');
-          return null;
-        }
-        return api.obtenerFicha(encontrada.id);
-      });
-    }).then(function(detalle){
-      if(detalle && turno === busquedaFicha && normalizarNumero(fichaAnidacionInput.value) === buscado){
-        aplicarFichaAnidacion(detalle);
+      // Si la anidación ya tiene limpieza se avisa, sin impedir el registro:
+      // aún no está definido si un nido admite más de una limpieza.
+      var previas = api.listarLimpiezas({ numeroFicha: encontrada.numeroFicha, page: 1, pageSize: 10 })
+        .then(function(lims){
+          return ((lims && lims.elementos) || []).filter(function(l){
+            return l.numeroFichaAnidacion === encontrada.numeroFicha;
+          });
+        })
+        .catch(function(){ return []; });
+      return Promise.all([api.obtenerFicha(encontrada.id), previas]);
+    }).then(function(r){
+      if(r && turno === busquedaFicha && normalizarNumero(fichaAnidacionInput.value) === buscado){
+        aplicarFichaAnidacion(r[0], r[1]);
       }
     }).catch(function(){
       if(turno !== busquedaFicha) return;

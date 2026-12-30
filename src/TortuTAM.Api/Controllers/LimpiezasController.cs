@@ -28,8 +28,6 @@ public class LimpiezasController(
 
     private static readonly string[] SiNoValidos = ["S", "N"];
 
-    private const string MensajeAnidacionConLimpieza = "Esa ficha de anidación ya tiene una limpieza registrada.";
-
     [HttpPost]
     public async Task<ActionResult<FichaLimpiezaDetalleResponse>> Crear(FichaLimpiezaRequest request, CancellationToken cancellationToken)
     {
@@ -65,11 +63,6 @@ public class LimpiezasController(
             return BadRequest(new { errores });
         }
 
-        if (await dominioDb.FichasLimpieza.AnyAsync(f => f.FichaAnidacionId == request.FichaAnidacionId, cancellationToken))
-        {
-            return Conflict(new { mensaje = MensajeAnidacionConLimpieza });
-        }
-
         // El número de ficha lo asigna el servidor con la fecha de limpieza
         // (issue #106); el que envíe el cliente se ignora.
         var ficha = new FichaLimpieza { NumeroFicha = string.Empty };
@@ -94,10 +87,6 @@ public class LimpiezasController(
             }
 
             throw;
-        }
-        catch (DbUpdateException ex) when (EsViolacionUnica(ex, "uq_fichas_limpieza_ficha_anidacion"))
-        {
-            return Conflict(new { mensaje = MensajeAnidacionConLimpieza });
         }
         catch (DbUpdateException ex) when (EsViolacionUnica(ex, null))
         {
