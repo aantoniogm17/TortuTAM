@@ -190,7 +190,7 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             entity.HasIndex(f => f.NumeroFicha).IsUnique();
             entity.Property(f => f.NumeroFichaOriginal).HasColumnName("numero_ficha_original").HasMaxLength(30);
             entity.Property(f => f.FichaAnidacionId).HasColumnName("ficha_anidacion_id");
-            entity.HasIndex(f => f.FichaAnidacionId).IsUnique().HasFilter("[ficha_anidacion_id] IS NOT NULL");
+            entity.HasIndex(f => f.FichaAnidacionId).HasFilter("[ficha_anidacion_id] IS NOT NULL");
             entity.Property(f => f.PlayaId).HasColumnName("playa_id");
             entity.Property(f => f.Corral).HasColumnName("corral").HasMaxLength(20);
             entity.Property(f => f.Nido).HasColumnName("nido").HasMaxLength(20);
