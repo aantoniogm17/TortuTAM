@@ -124,6 +124,7 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             entity.Property(f => f.BioAnchoCm).HasColumnName("bio_ancho_cm").HasColumnType("decimal(5,1)");
             entity.Property(f => f.TemperaturaC).HasColumnName("temperatura_c").HasColumnType("decimal(4,1)");
             entity.Property(f => f.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(100);
+            entity.Property(f => f.CreadoPor).HasColumnName("creado_por");
             entity.HasIndex(f => f.IdempotencyKey).IsUnique().HasFilter("[idempotency_key] IS NOT NULL");
             entity.Property(f => f.CreadoEn).HasColumnName("creado_en").ValueGeneratedOnAdd();
             entity.Property(f => f.ActualizadoEn).HasColumnName("actualizado_en").ValueGeneratedOnAddOrUpdate();
@@ -184,6 +185,7 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             entity.ToTable("fichas_limpieza", tb => tb.HasTrigger("trg_fichas_limpieza_actualizado_en"));
             entity.HasKey(f => f.Id);
             entity.Property(f => f.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(100);
+            entity.Property(f => f.CreadoPor).HasColumnName("creado_por");
             entity.HasIndex(f => f.IdempotencyKey).IsUnique().HasFilter("[idempotency_key] IS NOT NULL");
             entity.Property(f => f.Id).HasColumnName("id");
             entity.Property(f => f.NumeroFicha).HasColumnName("numero_ficha").HasMaxLength(20).IsRequired();
@@ -288,6 +290,7 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             entity.Property(v => v.SanguijuelasCantidad).HasColumnName("sanguijuelas_cantidad").HasMaxLength(10);
             entity.Property(v => v.Comentarios).HasColumnName("comentarios");
             entity.Property(v => v.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(100);
+            entity.Property(v => v.CreadoPor).HasColumnName("creado_por");
             entity.HasIndex(v => v.IdempotencyKey).IsUnique().HasFilter("[idempotency_key] IS NOT NULL");
             entity.HasIndex(v => new { v.FechaVaramiento, v.PlayaId, v.NumeroTortugaDia }).IsUnique();
             entity.Property(v => v.CreadoEn).HasColumnName("creado_en").ValueGeneratedOnAdd();
@@ -389,6 +392,7 @@ public class DominioDbContext(DbContextOptions<DominioDbContext> options) : DbCo
             entity.HasKey(n => n.Id);
             entity.Property(n => n.Id).HasColumnName("id");
             entity.Property(n => n.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(100);
+            entity.Property(n => n.CreadoPor).HasColumnName("creado_por");
             entity.HasIndex(n => n.IdempotencyKey).IsUnique().HasFilter("[idempotency_key] IS NOT NULL");
             entity.Property(n => n.NumeroFicha).HasColumnName("numero_ficha").HasMaxLength(20).IsRequired();
             entity.HasIndex(n => n.NumeroFicha).IsUnique();

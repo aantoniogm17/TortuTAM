@@ -70,6 +70,7 @@ public class LimpiezasController(
         AgregarConteos(ficha, request.Conteos);
 
         ficha.IdempotencyKey = string.IsNullOrWhiteSpace(claveIdempotencia) ? null : claveIdempotencia;
+        ficha.CreadoPor = usuario.Id;
 
         dominioDb.FichasLimpieza.Add(ficha);
 
